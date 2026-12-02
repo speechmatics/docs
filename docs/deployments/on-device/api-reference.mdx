@@ -103,9 +103,15 @@ The setting applies to engines created after the call. Call it before any `sm_cr
 void sm_set_custom_dictionary_timeout_secs(double secs);
 ```
 
-Sets how long, in seconds, the custom dictionary compiler can run for one job before the SDK stops it and that job's custom dictionary fails. The default is 300 seconds.
+Sets how long, in seconds, the custom dictionary compiler can run for one job before the SDK stops it and that job's custom dictionary fails.
 
-The timeout only stops a compile that has hung, as a normal compile takes far less than the default. Raise it only for a very large word list on a slow device. A value that isn't finite and positive (`0`, negative, NaN or infinity) restores the default.
+The default grows with the word list: 150 seconds, plus 30 milliseconds for each distinct word the compiler has to pronounce. For the most `additional_vocab` allows, 20,000 entries, that is 750 seconds.
+
+A compile normally takes a few seconds. Most of the time goes on words that the language pack's dictionaries don't contain, each of which takes about 9 milliseconds on a server CPU. On that hardware, 20,000 such words take about 3 minutes. These timings are for English, the only language the on-device SDK supports custom dictionary for. The default allows several times that, so a slower device still fits. Set a value to shorten the wait for a compile that has hung.
+
+- A value that isn't finite and positive (`0`, negative, NaN or infinity) restores the default.
+- A value above 86,400 seconds (one day) is treated as one day.
+- The step that works out pronunciations has its own limit, 120 seconds plus 30 milliseconds for each word, up to 30 minutes. This setting doesn't change it, so a higher value doesn't let that step run longer. A value lower than that limit stops the compile first.
 
 The setting applies to engines created after the call. Engines already created are unaffected.
 
