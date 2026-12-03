@@ -38,7 +38,20 @@ Running two detectors against the same audio produces conflicting boundaries, so
 
 The service runs voice activity detection over the audio and closes the turn when speech stops. Nothing is required from your application beyond streaming audio, and `ForceEndOfUtterance` is not supported.
 
-Voice activity detection is not currently configurable.
+By default the service waits 0.2 seconds after speech ends before it closes the turn. If speech resumes within that wait, the turn continues. If your users pause mid-thought and get cut off, raise the wait with `turn_config.min_turn_silence`:
+
+```json
+{
+  "turn_config": {
+    "turn_detection_mode": "vad",
+    "min_turn_silence": 0.6
+  }
+}
+```
+
+`min_turn_silence` is in seconds. The minimum and default are `0.2`, and the maximum is `3`. A longer wait cuts fewer people off, but every turn ends that much later, so your agent responds later too. Setting `min_turn_silence` in `external` mode is rejected.
+
+The voice activity detection itself is not configurable.
 
 ### `external` mode
 
