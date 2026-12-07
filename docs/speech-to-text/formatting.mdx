@@ -166,6 +166,8 @@ uum`}
 </CodeBlock>
 </details>
 
+Melia 1 and Oak 1 don't tag "err" or "mm", because they are also ordinary words, as in "err on the side of caution" and "35 mm".
+
 ### Supported languages for disfluencies
 
 Disfluency tagging and removal are available for the following languages. Each language has its own set of hesitation sounds; the expandable list at the start of this section covers English.
@@ -187,6 +189,8 @@ Disfluency tagging and removal are available for the following languages. Each l
 - Portuguese (`pt`)
 - Russian (`ru`)
 - Spanish (`es`)
+
+Melia 1 and Oak 1 also tag disfluencies in Finnish (`fi`), Norwegian (`no`), and Swedish (`sv`).
 
 Coverage of hesitation sounds varies by language. If you rely on disfluency removal for a specific language, test it with representative audio rather than assuming full coverage.
 
@@ -212,7 +216,31 @@ Without disfluency removal:
 With disfluency removal:
 > What would you like?
 
-This feature is available for the [supported languages](#supported-languages-for-disfluencies). The default setting is `"remove_disfluencies": false`.
+This feature is available for the [supported languages](#supported-languages-for-disfluencies). The default setting depends on the model:
+
+| Model | Default | Disfluencies in the transcript by default |
+|---|---|---|
+| Standard and Enhanced | `"remove_disfluencies": false` | Kept and tagged `disfluency` |
+| Melia 1 and Oak 1 | `"remove_disfluencies": true` | Left out |
+
+#### Disfluencies on Melia 1 and Oak 1
+
+Melia 1 and Oak 1 leave disfluencies out of the transcript by default. To keep them, set `remove_disfluencies` to `false`:
+
+```json
+"transcription_config": {
+  "model": "melia-1",
+  "language": "multi",
+  "transcript_filtering_config": {
+    // Keep hesitation sounds in the transcript
+    "remove_disfluencies": false
+  }
+}
+```
+
+Melia 1 and Oak 1 leave disfluencies out as they transcribe, rather than removing them from a finished transcript, so the punctuation and capitalization around them read naturally. They may also leave out other words that speakers use as fillers, such as "like".
+
+Melia 1 and Oak 1 tag any disfluencies left in the transcript with `disfluency`, whatever the value of `remove_disfluencies`. To drop these as well, filter out words tagged `disfluency` in your application. Results can vary between languages.
 
 ## Word replacement
 
