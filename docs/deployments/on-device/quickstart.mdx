@@ -9,16 +9,15 @@ import TabItem from '@theme/TabItem';
 
 # Transcribe a file on device
 
-Download the Speechmatics on-device SDK and run its prebuilt reference app, `reference-managed`, to transcribe an audio file. You need a license from Speechmatics and [ffmpeg](https://ffmpeg.org/) to convert your audio.
+Download the Speechmatics on-device SDK and run its prebuilt reference app, `reference-managed`, to transcribe an audio file. You need [ffmpeg](https://ffmpeg.org/) to convert your audio.
 
-## 1. Download the SDK and a language pack
+## 1. Download the SDK, a language pack and a license
 
-From the [Portal](https://portal.speechmatics.com/), download:
+From the [portal](https://portal.speechmatics.com/on-device), download:
 
 - the SDK archive for your platform
 - the language pack for the language of your audio
-
-{/* TODO: link the Portal page for on-device downloads once it exists. */}
+- your license file, `license.json`
 
 ## 2. Extract the archives
 
@@ -47,7 +46,7 @@ The language pack extracts to `<language>/<hash>/`, such as `en/<hash>/`. That d
 
 ## 3. Set the license
 
-For this quickstart, point the `SM_LICENSE_FILE` environment variable at the `license.json` file Speechmatics gave you. The SDK reads the license token from it.
+For this quickstart, point the `SM_LICENSE_FILE` environment variable at the `license.json` file you downloaded. The SDK reads the license token from it.
 
 <Tabs groupId="os">
   <TabItem value="linux-macos" label="Linux / macOS">

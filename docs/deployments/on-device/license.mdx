@@ -6,7 +6,7 @@ description: Embed your license in your application and set it for the Speechmat
 
 # Set the on-device SDK license
 
-The Speechmatics on-device SDK needs a license before it transcribes any audio. To get one, speak to [Support](https://support.speechmatics.com).
+The Speechmatics on-device SDK needs a license before it transcribes any audio. Download it from the [portal](https://portal.speechmatics.com/on-device).
 
 Validation works offline. Each engine takes the license when `sm_create_engine` creates it, from the first of these sources that is set:
 
@@ -19,7 +19,7 @@ The SDK checks the license when `sm_transcribe` starts, and periodically during 
 
 Embed the license in your application and pass it with `sm_set_license_token()`. This is the preferred method, because the license stays inside your application rather than being visible on the end user's machine.
 
-The token is the `signedclaimstoken` value from the `license.json` Speechmatics gives you. Call `sm_set_license_token()` once, before creating any engine:
+The token is the `signedclaimstoken` value from the `license.json` you download from the portal. Call `sm_set_license_token()` once, before creating any engine:
 
 ```cpp
 #include <cstring>
