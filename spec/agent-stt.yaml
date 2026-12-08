@@ -842,6 +842,14 @@ components:
     TurnConfig:
       additionalProperties: false
       properties:
+        min_turn_silence:
+          default: 0.2
+          description: |-
+            How long, in seconds, to wait after speech ends before deciding the turn has ended. If speech resumes within this time, the turn continues.
+            The default is `0.2`. Applies only when `turn_detection_mode` is `vad`, and is rejected when it is `external`.
+          maximum: 3
+          minimum: 0.2
+          type: number
         turn_detection_mode:
           default: vad
           description: |-
