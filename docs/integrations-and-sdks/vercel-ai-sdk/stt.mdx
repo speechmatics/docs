@@ -1,0 +1,286 @@
+---
+title: Vercel AI SDK speech to text
+description: Configure Speechmatics models, options, browser streaming and turn detection in the Vercel AI SDK.
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Link from '@docusaurus/Link';
+import { Table } from '@radix-ui/themes';
+import CodeInline from '@theme/CodeInline';
+
+# Vercel AI SDK speech to text
+
+The Speechmatics provider for the [Vercel AI SDK](https://ai-sdk.dev) transcribes files with `transcribe` and realtime audio with `streamTranscription`, using the same functions as every other AI SDK provider.
+
+## Features
+
+- **File transcription** — transcribe audio files and URLs, with word and sentence timings
+- **Realtime transcription** — partial and final results as audio streams in
+- **Turn detection** — know when a speaker has finished, for voice agents
+- **Speaker diarization** — label who said what
+- **Browser streaming** — stream a microphone without exposing your API key
+- **Telephony audio** — G.711 µ-law and A-law input
+
+## Installation
+
+Install the provider and the AI SDK:
+
+```bash
+npm install @speechmatics/ai-sdk-provider ai
+```
+
+Requires Node.js 22+ on the server and `ai` 7.0.187+ for `streamTranscription`.
+
+## Authentication
+
+The provider reads your [API key](/get-started/authentication) from the `SPEECHMATICS_API_KEY` environment variable. To pass the key in code instead, create your own instance:
+
+```typescript
+import { createSpeechmatics } from '@speechmatics/ai-sdk-provider';
+
+// apiKey also accepts a function that returns the key
+const speechmatics = createSpeechmatics({ apiKey: process.env.MY_KEY });
+```
+
+Your API key is never sent over the WebSocket: each realtime session uses a short-lived [temporary key](/get-started/authentication#temporary-keys) instead.
+
+## Models
+
+Pass the model name to `speechmatics.transcription()`. The default is enhanced.
+
+{/* Fixed layout gives the three columns equal widths */}
+<Table.Root variant="surface" layout="fixed" mb="5">
+  <Table.Header>
+    <Table.Row>
+      <Table.ColumnHeaderCell>Model</Table.ColumnHeaderCell>
+      <Table.ColumnHeaderCell>Works with</Table.ColumnHeaderCell>
+      <Table.ColumnHeaderCell>Best for</Table.ColumnHeaderCell>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell><CodeInline>enhanced</CodeInline></Table.Cell>
+      <Table.Cell>File and realtime</Table.Cell>
+      <Table.Cell>Highest accuracy</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell><CodeInline>standard</CodeInline></Table.Cell>
+      <Table.Cell>File and realtime</Table.Cell>
+      <Table.Cell>Faster turnaround and lower cost</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell><CodeInline>melia-1</CodeInline></Table.Cell>
+      <Table.Cell>File and realtime</Table.Cell>
+      <Table.Cell>Audio in more than one language</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell><CodeInline>linden-1</CodeInline></Table.Cell>
+      <Table.Cell>Realtime only</Table.Cell>
+      <Table.Cell>Voice agents, with <Link to="/speech-to-text/agent-stt">agent STT</Link></Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+See [Models](/speech-to-text/models) for details.
+
+## Basic usage
+
+Choose whether to transcribe a file or realtime audio.
+
+<Tabs groupId="audio-input">
+<TabItem value="file" label="File">
+
+`transcribe` sends a file to the Batch API and returns the full transcript:
+
+```typescript
+import { transcribe } from 'ai';
+import { speechmatics } from '@speechmatics/ai-sdk-provider';
+import { readFile } from 'node:fs/promises';
+
+const { text, segments, words } = await transcribe({
+  model: speechmatics.transcription('enhanced'),
+  audio: await readFile('meeting.mp3'), // or a URL
+  // Speechmatics options go under providerOptions.speechmatics
+  providerOptions: { speechmatics: { language: 'en', diarization: 'speaker' } },
+});
+```
+
+- `segments` holds timed sentences and `words` timed words.
+- Pass a `URL` to let Speechmatics download the file itself.
+- See [supported file types](/speech-to-text/batch/input#supported-file-types).
+
+</TabItem>
+<TabItem value="live" label="Realtime">
+
+`streamTranscription` sends raw audio to the Realtime API and returns results as they are spoken:
+
+```typescript
+import { streamTranscription } from 'ai';
+import { speechmatics } from '@speechmatics/ai-sdk-provider';
+
+const result = streamTranscription({
+  model: speechmatics.transcription('linden-1'),
+  audio, // ReadableStream of raw audio chunks
+  inputAudioFormat: { type: 'audio/pcm', rate: 16000 },
+});
+
+for await (const part of result.fullStream) {
+  // Partials may be revised; finals are settled
+  if (part.type === 'transcript-final') console.log(part.text);
+}
+```
+
+- Results arrive as `transcript-partial` and `transcript-final` parts, each with `text` and timings in seconds.
+- To stop a session, pass an `abortSignal` or break out of the loop.
+- Each open session counts towards your [concurrent session limit](/speech-to-text/realtime/limits).
+
+</TabItem>
+</Tabs>
+
+## Realtime audio formats
+
+Realtime audio must be raw, in one of these formats. Set `rate` to the audio's real sample rate.
+
+| `inputAudioFormat.type` | Encoding |
+|-------------------------|----------|
+| `audio/pcm` | 16-bit PCM |
+| `audio/pcm-f32le` | 32-bit float PCM, as browsers capture it |
+| `audio/pcmu` | G.711 µ-law, used in telephony |
+| `audio/pcma` | G.711 A-law, used in telephony |
+
+Every model accepts any sample rate. For `linden-1`, the provider resamples to 16 kHz when needed.
+
+## Stream from the browser
+
+Keep your API key on your server, and give the browser a temporary key for each session.
+
+The following server route returns a temporary key to signed-in users:
+
+```typescript
+import { createTemporaryKey } from '@speechmatics/ai-sdk-provider';
+
+export async function POST(request: Request) {
+  // Replace with your own sign-in check
+  if (!(await isSignedIn(request))) {
+    return new Response('Unauthorized', { status: 401 });
+  }
+  return Response.json({ key: await createTemporaryKey() });
+}
+```
+
+:::warning
+Always check who is asking before you return a key. Anyone with a key can transcribe on your account until it expires.
+:::
+
+In the browser, pass `getTemporaryKey` to fetch a key from your route:
+
+```typescript
+import { createSpeechmatics } from '@speechmatics/ai-sdk-provider';
+
+const speechmatics = createSpeechmatics({
+  // Called before each realtime session
+  getTemporaryKey: async () => {
+    const response = await fetch('/api/speechmatics-key', { method: 'POST' });
+    return (await response.json()).key;
+  },
+});
+```
+
+Send microphone audio as `audio/pcm-f32le` with the `AudioContext`'s `sampleRate`. The [provider README](https://github.com/speechmatics/speechmatics-ai-sdk-provider#streaming-in-the-browser) has a complete microphone example.
+
+## Options
+
+Pass options under `providerOptions.speechmatics`. An option a model doesn't support is skipped and listed in the result's `warnings`.
+
+<Tabs groupId="audio-input">
+<TabItem value="file" label="File">
+
+| Option | Description | Models |
+|--------|-------------|--------|
+| `language` | [Language code](/speech-to-text/languages). Defaults to `en`, or `multi` for `melia-1` | All |
+| `domain` | Domain-specific language pack, for example `medical` | All |
+| `outputLocale` | [Output locale](/speech-to-text/formatting#output-locale), for example `en-GB` | All |
+| `diarization` | [Diarization](/speech-to-text/features/diarization): `none`, `speaker` or `channel` | All |
+| `additionalVocab` | [Custom dictionary](/speech-to-text/features/custom-dictionary) words, with optional `soundsLike` | `enhanced`, `standard` |
+| `enableEntities` | Return entities such as dates and numbers | `enhanced`, `standard` |
+| `pollingIntervalMs` | How often to check a long job, in ms. Defaults to 5000 | All |
+| `timeoutMs` | Time limit for the call, in ms. Defaults to 15 minutes | All |
+
+</TabItem>
+<TabItem value="live" label="Realtime">
+
+| Option | Description | Models |
+|--------|-------------|--------|
+| `language` | [Language code](/speech-to-text/languages). Defaults to `en`, or `multi` for `melia-1` | All |
+| `domain` | Domain-specific language pack, for example `medical` | Not `melia-1` |
+| `outputLocale` | [Output locale](/speech-to-text/formatting#output-locale), for example `en-GB` | All |
+| `diarization` | `speaker` to label speakers. `channel` is file only | All |
+| `additionalVocab` | [Custom dictionary](/speech-to-text/features/custom-dictionary) words, with optional `soundsLike` | Not `melia-1` |
+| `enableEntities` | Return entities such as dates and numbers | `enhanced`, `standard` |
+| `enablePartials` | Send partial results. Defaults to `true` | All |
+| `maxDelay` | Longest wait for a final result, 0.7–4 seconds. Defaults to 4 | `enhanced`, `standard` |
+| `endOfUtteranceSilenceTrigger` | Seconds of silence, up to 2, that [end an utterance](/speech-to-text/realtime/turn-detection#end-of-utterance) | `enhanced`, `standard` |
+
+</TabItem>
+</Tabs>
+
+## Turn detection
+
+Final realtime parts carry flags in `providerMetadata.speechmatics` that tell a voice agent when to respond or stop talking.
+
+| Flag | Models | Meaning |
+|------|--------|---------|
+| `startOfTurn` | `linden-1` | Someone started speaking. Arrives with the first partial |
+| `endOfTurn` | `linden-1` | The speaker finished their turn |
+| `endOfUtterance` | `enhanced`, `standard` | A pause followed. Requires `endOfUtteranceSilenceTrigger` |
+
+The following snippet reads the flags inside the `fullStream` loop:
+
+```typescript
+import type { SpeechmaticsStreamPartMetadata } from '@speechmatics/ai-sdk-provider';
+
+// Cast the metadata to read the flags
+const metadata = part.providerMetadata?.speechmatics as SpeechmaticsStreamPartMetadata | undefined;
+if (metadata?.endOfTurn) respond();
+```
+
+## Speaker and entity results
+
+Speaker turns and entities are returned in `providerMetadata.speechmatics`. Cast it to the type below to read it.
+
+| Result | Type | Includes |
+|--------|------|----------|
+| `transcribe` | `SpeechmaticsTranscriptionMetadata` | `jobId`, `utterances`, `entities` |
+| `streamTranscription` | `SpeechmaticsStreamMetadata` | `sessionId`, `utterances`, `entities`, `warnings` |
+| Each realtime part | `SpeechmaticsStreamPartMetadata` | Word timings or speaker, and turn flags |
+
+With `diarization: 'speaker'`, each entry in `utterances` has a `speaker` label, `text`, `startSecond` and `endSecond`.
+
+## Provider settings
+
+Pass these settings to `createSpeechmatics()`:
+
+| Setting | Description |
+|---------|-------------|
+| `apiKey` | API key, or a function that returns one. Defaults to `SPEECHMATICS_API_KEY` |
+| `baseURL` | Batch API URL. Defaults to `https://asr.api.speechmatics.com` |
+| `realtimeBaseURL` | Realtime API URL. Defaults to `wss://global.rt.speechmatics.com`, the nearest [region](/administration/regions) |
+| `getTemporaryKey` | Returns a temporary key for each realtime session. Use it in the browser |
+| `headers`, `fetch`, `webSocket` | Custom headers and implementations |
+
+To keep data in one region, set `realtimeBaseURL` to a regional host such as `wss://eu.rt.speechmatics.com`.
+
+## Troubleshooting
+
+- **`UnsupportedFunctionalityError`** — `linden-1` is realtime only. Use another model with `transcribe`.
+- **`InvalidArgumentError`** — `inputAudioFormat.type` isn't one of the [realtime audio formats](#realtime-audio-formats).
+- **`NoTranscriptGeneratedError`** — the audio contained no recognized speech.
+- **Stream errors** — the message includes the Speechmatics error type and reason.
+
+## Next steps
+
+- [Quickstart](/integrations-and-sdks/vercel-ai-sdk) — transcribe your first file and realtime stream
+- [Agent STT](/speech-to-text/agent-stt) — how `linden-1` detects turns
+- [Diarization](/speech-to-text/features/diarization) — tune speaker separation
+- [AI SDK transcription](https://ai-sdk.dev/docs/ai-sdk-core/transcription) — the AI SDK's transcription functions

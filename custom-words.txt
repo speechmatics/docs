@@ -357,3 +357,5 @@ LAPD
 httproute
 listenerset
 crds
+pcmu
+pcma
