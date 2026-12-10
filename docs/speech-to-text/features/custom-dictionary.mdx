@@ -6,7 +6,7 @@ sidebar_position: 3
 
 # Custom dictionary
 
-**Available in:** Batch, Realtime, Agent STT.
+**Available in:** Batch, Realtime, Agent STT. On Melia 1 and Oak 1, Batch only.
 
 The Custom dictionary feature allows a list of custom words to be added for each transcription job. This helps when a specific word is not recognised during transcription. It could be that it's not in the vocabulary for that language, for example a company or person's name. Adding custom words can improve the likelihood they will be output.
 
@@ -48,6 +48,25 @@ Prior to using this feature, consider the following:
 ```
 
 In the above example, the words _gnocchi_ and _CEO_ have pronunciations applied to them; the phrase _financial crisis_ does not require a pronunciation. The `content` property represents how you want the word to be output in the transcript.
+
+## Melia 1 and Oak 1
+
+[Melia 1](/speech-to-text/models#melia-1) and [Oak 1](/speech-to-text/models#oak-1) support the custom dictionary on Batch only. Realtime rejects `additional_vocab` for both models.
+
+```json
+"transcription_config": {
+  "model": "melia-1",
+  "language": "multi",
+  "additional_vocab": [
+    {
+      "content": "financial crisis"
+    },
+    {
+      "content": "gnocchi"
+    }
+  ]
+}
+```
 
 ## Custom dictionary caching
 The Speechmatics Realtime SaaS caches custom dictionaries to reduce session initialisation times. 
