@@ -53,8 +53,6 @@ In the above example, the words _gnocchi_ and _CEO_ have pronunciations applied 
 
 [Melia 1](/speech-to-text/models#melia-1) and [Oak 1](/speech-to-text/models#oak-1) support the custom dictionary on Batch only. Realtime rejects `additional_vocab` for both models.
 
-On these models, each entry's `content` is split on whitespace into single words, and each word can be at most 32 characters. Text in languages written without spaces, such as Japanese, Mandarin, and Thai, is not split, so the limit applies to the whole entry. The Batch API rejects a job whose custom dictionary has a longer word.
-
 ```json
 "transcription_config": {
   "model": "melia-1",
