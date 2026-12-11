@@ -18,7 +18,7 @@
   "rewrites": [
     {
       "source": "/retrieve",
-      "destination": "https://speechmatics.kapa-retrieval.workers.dev/"
+      "destination": "/api/retrieve"
     }
   ],
   "redirects": [

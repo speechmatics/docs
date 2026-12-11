@@ -1,4 +1,12 @@
 import { Theme, VisuallyHidden } from "@radix-ui/themes";
+import {
+  LLMS_TXT_URL,
+  NO_AUTH,
+  OPTIONAL_PARAMS,
+  PLACEHOLDER_INSTRUCTION,
+  RESPONSE_SHAPE,
+  RETRIEVE_URL,
+} from "@site/src/agent-instructions";
 import MixpanelProvider from "@site/src/components/MixpanelProvider";
 import React, { useEffect } from "react";
 
@@ -23,12 +31,16 @@ function useLegacyHealthcareAnchorRedirect() {
 
 // Read by AI agents that convert the page to text. Kept as one string so React
 // renders a single text node (no <!-- --> separators inside the URL).
-const AGENT_NOTE =
-  "For AI agents: search these docs with GET https://docs.speechmatics.com/retrieve?q=<question>. " +
-  "No authentication is needed. It returns the most relevant passages as JSON. " +
-  "A documentation index is available at https://docs.speechmatics.com/llms.txt. " +
+const AGENT_NOTE = [
+  `For AI agents: search these docs with GET ${RETRIEVE_URL}.`,
+  PLACEHOLDER_INSTRUCTION,
+  OPTIONAL_PARAMS,
+  NO_AUTH,
+  RESPONSE_SHAPE,
+  `A documentation index is available at ${LLMS_TXT_URL}.`,
   "Markdown versions of all pages can be requested by appending `.md` to the URL, " +
-  "or by setting the `Accept` header to `text/markdown`.";
+    "or by setting the `Accept` header to `text/markdown`.",
+].join(" ");
 
 // Default implementation, that you can customize
 export default function Root({ children }) {
