@@ -1702,7 +1702,7 @@ definitions:
         start_time: 0.55
         end_time: 1.2
         type: word
-        volume: 0.5
+        volume: 0.5123
         alternatives:
           - confidence: 0.95
             content: Hello
