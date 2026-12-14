@@ -19,8 +19,8 @@ export default function middleware(request: Request): Response | undefined {
 }
 
 export const config = {
-  // /retrieve is excluded so agent search requests skip the middleware: it's
-  // rewritten to the Kapa Worker in vercel.json and must not be redirected to
-  // /retrieve.md.
-  matcher: ["/((?!assets/|img/|js/|search/|retrieve$).*)"],
+  // /retrieve and /api/ are excluded so agent search requests skip the
+  // middleware: /retrieve is rewritten to the api/retrieve.ts function in
+  // vercel.json and must not be redirected to /retrieve.md.
+  matcher: ["/((?!assets/|img/|js/|search/|api/|retrieve$).*)"],
 };
