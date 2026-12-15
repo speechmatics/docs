@@ -250,6 +250,12 @@ By default the real-time container will accept only one websocket connection at 
 
 CPU usage scales with the number of active sessions, whereas most memory usage is shared between connections. When the transcription container is linked to a GPU inference server, the amount of memory which is shared is further increased.
 
+### Accepting raw audio only
+
+By default the Realtime container accepts both `raw` and `file` values for `audio_format.type` in the `StartRecognition` message. To accept raw audio only, set the environment variable `SM_RT_DISABLE_FILE_AUDIO` to `true`. The container then refuses any session whose `audio_format.type` is not `raw`, including a session with no `audio_format`. It sends an `Error` message of type `invalid_audio_type` and closes the connection.
+
+Set this when your clients stream raw audio and do not need to send encoded files. See [`audio_format`](/speech-to-text/realtime/input#audio_format) for the supported raw encodings.
+
 ### Reducing initial connection time
 
 The first-session loading time can be reduced down to several hundred milliseconds by prewarming the transcriber.
