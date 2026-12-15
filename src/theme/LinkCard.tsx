@@ -126,11 +126,21 @@ type LinkCardCompositeProps = LinkCardRootProps & {
   title: string;
   description: string;
   badgeText?: string;
+  // Heading level of the title. Use one level below the section heading the
+  // card sits under. The title looks the same at every level.
+  titleAs?: "h2" | "h3" | "h4";
 };
 
 const LinkCardComposite = forwardRef(
   (
-    { icon, title, badgeText, description, ...props }: LinkCardCompositeProps,
+    {
+      icon,
+      title,
+      badgeText,
+      description,
+      titleAs = "h4",
+      ...props
+    }: LinkCardCompositeProps,
     ref: React.Ref<HTMLDivElement>,
   ) => {
     const href = "href" in props ? props.href : undefined;
@@ -147,7 +157,7 @@ const LinkCardComposite = forwardRef(
             ) : null}
           </Flex>
           <LinkCardContent>
-            <LinkCardTitle href={href}>
+            <LinkCardTitle href={href} as={titleAs}>
               {title}
               {badgeText ? <LinkCardBadge>{badgeText}</LinkCardBadge> : null}
             </LinkCardTitle>

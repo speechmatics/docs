@@ -1,27 +1,52 @@
-export default function middleware(request: Request): Response | undefined {
-  const accept = request.headers.get("accept") ?? "";
+// Markdown content negotiation. A page request that asks for Markdown
+// (Accept: text/markdown) gets the page's .md version at the same URL, with
+// status 200 and Content-Type text/markdown. Browsers, which don't ask for
+// Markdown, get the HTML page unchanged.
+//
+// The page is rewritten, not redirected, so agents keep the URL they asked
+// for. "/" serves /index.md (the homepage). Section index pages such as
+// /speech-to-text have a flat sibling file (/speech-to-text.md) in the build.
+// A page that doesn't exist ends up at api/not-found.ts, through the .md
+// rewrite in vercel.json, and gets a Markdown 404.
 
-  if (!accept.includes("text/markdown")) return;
+export const MARKDOWN_TYPE = "text/markdown; charset=utf-8";
+
+// Path of the Markdown version of a page, or null when the request should
+// pass through unchanged.
+export function markdownPath(pathname: string): string | null {
+  // Paths with a file extension (including .md itself) are left alone.
+  if (/\.[a-zA-Z0-9]+$/.test(pathname)) return null;
+  const clean = pathname.replace(/\/+$/, "");
+  return clean === "" ? "/index.md" : `${clean}.md`;
+}
+
+export function wantsMarkdown(accept: string | null): boolean {
+  return (accept ?? "").toLowerCase().includes("text/markdown");
+}
+
+export default function middleware(request: Request): Response | undefined {
+  if (!wantsMarkdown(request.headers.get("accept"))) return;
 
   const url = new URL(request.url);
-  const { pathname } = url;
+  const path = markdownPath(url.pathname);
+  if (!path) return;
+  url.pathname = path;
 
-  // Skip paths that already have a file extension
-  if (/\.[a-zA-Z0-9]+$/.test(pathname)) return;
-
-  // Root maps to /docs/index.md; everything else maps to /docs{pathname}.md.
-  // Section index pages (e.g. /speech-to-text → /docs/speech-to-text/index.md)
-  // are handled by the create-md-aliases build script, which copies each
-  // index.md to a flat sibling file so /docs/speech-to-text.md also exists.
-  url.pathname = pathname === "/" ? "/llms.txt" : `${pathname}.md`;
-
-  return Response.redirect(url.toString(), 302);
+  // Same as rewrite() from @vercel/functions: x-middleware-rewrite serves the
+  // destination in place, and the other headers are added to the response.
+  return new Response(null, {
+    headers: {
+      "x-middleware-rewrite": url.toString(),
+      "Content-Type": MARKDOWN_TYPE,
+      Vary: "Accept",
+    },
+  });
 }
 
 export const config = {
   // /retrieve, /.well-known/ and /api/ are excluded so agent search requests
   // skip the middleware: /retrieve and /.well-known/search are rewritten to
-  // the api/retrieve.ts function in vercel.json and must not be redirected to
+  // the api/retrieve.ts function in vercel.json and must not be rewritten to
   // /retrieve.md or /.well-known/search.md.
   matcher: ["/((?!assets/|img/|js/|search/|api/|retrieve$|\\.well-known/).*)"],
 };

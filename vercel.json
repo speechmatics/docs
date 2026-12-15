@@ -14,12 +14,12 @@
         },
         {
           "key": "Link",
-          "value": "<https://docs.speechmatics.com/llms.txt>; rel=\"describedby\""
+          "value": "<https://docs.speechmatics.com/llms.txt>; rel=\"describedby\", <https://docs.speechmatics.com/.well-known/api-catalog>; rel=\"api-catalog\", <https://docs.speechmatics.com/.well-known/agent-skills/index.json>; rel=\"agent-skills\"; type=\"application/json\""
         }
       ]
     },
     {
-      "source": "/(.*)\\.md",
+      "source": "/((?!assets/|img/|js/).*)",
       "headers": [
         {
           "key": "Vary",
@@ -28,7 +28,7 @@
       ]
     },
     {
-      "source": "/(.*)\\.md",
+      "source": "/((?!\\.well-known/).*)\\.md",
       "missing": [
         {
           "type": "header",
@@ -40,6 +40,71 @@
         {
           "key": "Content-Type",
           "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/api-catalog",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/linkset+json; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/mcp/server-card.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/mcp-server-card+json; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/agent-skills/index.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/agent-skills/(.*)/SKILL.md",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/ai-catalog.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/ai-catalog+json; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
         }
       ]
     }

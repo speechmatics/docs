@@ -7,12 +7,17 @@
 //     convention) pointing at /.well-known/search, and
 //   - adds a short note under the title with ready-to-open example searches
 //     built from the page title and headings.
+// - Writes /.well-known/api-catalog (RFC 9727) from src/api-catalog.ts. The
+//   llms.txt section links the published API specs and the catalog.
+// - Writes the MCP server card, Agent Skills index and skill, and AI Catalog
+//   from src/well-known.ts.
 //
 // The llms-txt plugin has no option for custom content at the top of its
 // output, so this runs after `docusaurus build`. Usage:
 //   tsx scripts/add-agent-instructions.ts [buildDir]
 
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   AGENT_META,
@@ -27,6 +32,29 @@ import {
   WELL_KNOWN_SEARCH_TEMPLATE,
   searchLink,
 } from "../src/agent-instructions";
+import {
+  API_CATALOG_PATH,
+  API_CATALOG_URL,
+  apiCatalog,
+  specList,
+} from "../src/api-catalog";
+import {
+  AI_CATALOG_PATH,
+  MCP_SERVER_CARD_PATH,
+  SKILLS_INDEX_PATH,
+  SKILL_PATH,
+  aiCatalog,
+  mcpServerCard,
+  skillMarkdown,
+  skillsIndex,
+} from "../src/well-known";
+
+const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+
+// Agent Skills digest format: sha256 of the file's bytes, as hex.
+export function sha256Digest(content: string): string {
+  return `sha256:${createHash("sha256").update(content, "utf8").digest("hex")}`;
+}
 
 export const LLMS_HEADING = "## Search these docs";
 export const llmsSection = `${LLMS_HEADING}
@@ -44,6 +72,12 @@ ${OPTIONAL_ATTRIBUTION}
 The same search is also served at \`${WELL_KNOWN_SEARCH_TEMPLATE}\`, which returns Markdown.
 
 MCP server for coding tools (Claude Code, Codex, Cursor, VS Code): ${MCP_SERVER_URL}. Setup: ${AI_TOOLS_URL}.md
+
+API specs (Swagger 2.0, YAML):
+
+${specList()}
+
+All APIs, including the WebSocket APIs: ${API_CATALOG_URL} (RFC 9727 API catalog).
 
 `;
 
@@ -152,6 +186,8 @@ async function findMarkdownFiles(dir: string): Promise<string[]> {
   const files: string[] = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
+    // Skip .well-known: its SKILL.md is not a docs page and has a digest.
+    if (entry.isDirectory() && entry.name === ".well-known") continue;
     if (entry.isDirectory()) files.push(...(await findMarkdownFiles(full)));
     else if (entry.isFile() && entry.name.endsWith(".md")) files.push(full);
   }
@@ -181,13 +217,28 @@ async function main() {
     }
   }
 
+  // Discovery files under /.well-known. Content types are set in vercel.json.
+  const skillDigest = sha256Digest(skillMarkdown);
+  const wellKnown: [string, string][] = [
+    [API_CATALOG_PATH, json(apiCatalog())],
+    [MCP_SERVER_CARD_PATH, json(mcpServerCard)],
+    [SKILL_PATH, skillMarkdown],
+    [SKILLS_INDEX_PATH, json(skillsIndex(skillDigest))],
+    [AI_CATALOG_PATH, json(aiCatalog(skillDigest))],
+  ];
+  for (const [urlPath, content] of wellKnown) {
+    const file = path.join(buildDir, ...urlPath.split("/"));
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, content);
+  }
+
   const pages = await findMarkdownFiles(buildDir);
   let updated = 0;
   for (const file of pages) {
     if (await update(file, annotatePage)) updated++;
   }
   console.log(
-    `[agent-instructions] llms.txt section added; ${updated}/${pages.length} Markdown pages noted`,
+    `[agent-instructions] llms.txt section and ${wellKnown.length} /.well-known files added; ${updated}/${pages.length} Markdown pages noted`,
   );
 }
 
