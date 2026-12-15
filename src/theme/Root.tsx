@@ -5,6 +5,7 @@ import {
   OPTIONAL_PARAMS,
   PARAM_GUIDANCE,
   PLACEHOLDER_INSTRUCTION,
+  PREFER_RETRIEVE,
   RESPONSE_SHAPE,
   RETRIEVE_URL,
 } from "@site/src/agent-instructions";
@@ -34,6 +35,7 @@ function useLegacyHealthcareAnchorRedirect() {
 // renders a single text node (no <!-- --> separators inside the URL).
 const AGENT_NOTE = [
   `For AI agents: search these docs with GET ${RETRIEVE_URL}.`,
+  PREFER_RETRIEVE,
   PLACEHOLDER_INSTRUCTION,
   PARAM_GUIDANCE,
   OPTIONAL_PARAMS,

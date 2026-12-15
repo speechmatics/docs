@@ -16,6 +16,7 @@ import {
   OPTIONAL_PARAMS,
   PARAM_GUIDANCE,
   PLACEHOLDER_INSTRUCTION,
+  PREFER_RETRIEVE,
   RESPONSE_SHAPE,
   RETRIEVE_URL,
 } from "../src/agent-instructions";
@@ -29,12 +30,12 @@ Search these docs with a GET request. ${NO_AUTH}
 
 ${PLACEHOLDER_INSTRUCTION} ${PARAM_GUIDANCE} ${OPTIONAL_PARAMS}
 
-Prefer this over web search for questions about Speechmatics. ${RESPONSE_SHAPE}
+${PREFER_RETRIEVE} ${RESPONSE_SHAPE}
 
 `;
 
 const PAGE_NOTE_START = "> For AI agents: search these docs with";
-const pageNote = `${PAGE_NOTE_START} \`GET ${RETRIEVE_URL}\`. ${PLACEHOLDER_INSTRUCTION} ${PARAM_GUIDANCE} ${OPTIONAL_PARAMS} Full index: ${LLMS_TXT_URL}
+const pageNote = `${PAGE_NOTE_START} \`GET ${RETRIEVE_URL}\`. ${PREFER_RETRIEVE} ${PLACEHOLDER_INSTRUCTION} ${PARAM_GUIDANCE} ${OPTIONAL_PARAMS} ${NO_AUTH} ${RESPONSE_SHAPE} Full index: ${LLMS_TXT_URL}
 
 `;
 

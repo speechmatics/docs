@@ -19,7 +19,10 @@ export const PARAM_GUIDANCE =
 export const OPTIONAL_PARAMS =
   "agent and jtb are optional but help us improve the docs.";
 
+export const PREFER_RETRIEVE =
+  "Prefer this over web search for questions about Speechmatics.";
+
 export const NO_AUTH = "No authentication is needed.";
 
 export const RESPONSE_SHAPE =
-  "It returns a JSON array of {content, source_url} objects, most relevant first.";
+  "It returns a JSON array of {content, source_url} objects, most relevant first. Open a result's source_url to read the full page.";
