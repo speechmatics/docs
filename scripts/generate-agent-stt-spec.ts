@@ -73,7 +73,7 @@ for (const [source, { definitions }] of [
   ["output", output],
 ] as const) {
   for (const [name, schema] of Object.entries(definitions)) {
-    const converted = rewriteRefs(schema) as JsonSchema;
+    const converted = stripValidatorKeys(rewriteRefs(schema)) as JsonSchema;
     const existing = schemas[name];
     if (existing && JSON.stringify(existing) !== JSON.stringify(converted)) {
       throw new Error(
@@ -359,6 +359,24 @@ function summaryFor(name: string): string {
     return "";
   }
   return summary;
+}
+
+/**
+ * Drops the `x-error-message` and `x-error-messages` keywords. They hold
+ * custom error text for the source repo's validators and have no meaning in
+ * the API reference.
+ */
+function stripValidatorKeys(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(stripValidatorKeys);
+  if (node === null || typeof node !== "object") return node;
+
+  return Object.fromEntries(
+    Object.entries(node)
+      .filter(
+        ([key]) => key !== "x-error-message" && key !== "x-error-messages",
+      )
+      .map(([key, value]) => [key, stripValidatorKeys(value)]),
+  );
 }
 
 /** Rewrites draft-07 `#/definitions/X` refs to their AsyncAPI location. */

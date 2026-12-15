@@ -782,9 +782,6 @@ components:
           enum:
             - linden-1
           type: string
-          x-error-messages:
-            additionalProperties: false
-            enum: 'transcription_config.model: must be one of the following: "linden-1"'
         output_locale:
           description: Language locale to be used when generating the transcription output, normally specified as an ISO language code.
           oneOf:
@@ -845,9 +842,6 @@ components:
         - language
         - model
       type: object
-      x-error-messages:
-        additionalProperties: false
-        anyOf: "transcription_config: model must be specified"
     TurnConfig:
       additionalProperties: false
       allOf:
@@ -862,7 +856,6 @@ components:
             properties:
               min_turn_silence:
                 not: {}
-                x-error-message: "turn_config.min_turn_silence: min_turn_silence is not supported with turn_detection_mode external"
           x-noAdditionalProperties: true
       properties:
         min_turn_silence:
