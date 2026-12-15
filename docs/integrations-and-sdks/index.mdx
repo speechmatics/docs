@@ -8,6 +8,7 @@ import DevIcon from '@site/src/components/devicon';
 import { Flex, Grid } from "@radix-ui/themes";
 import {  } from "lucide-react";
 import Head from '@docusaurus/Head';
+import ThemedImage from '@theme/ThemedImage';
 
 <Head>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css" />
@@ -42,6 +43,19 @@ Choose an integration to build accurate, low-latency voice agents rapidly with t
     href="/integrations-and-sdks/pipecat/"
   />
 
+</Grid>
+
+## AI framework integrations
+
+Add Speechmatics transcription to applications built on an AI framework.
+
+<Grid columns="3" gap="3">
+  <LinkCard
+    title="Vercel AI SDK"
+    description="Vercel's open-source TypeScript toolkit for building AI apps in Next.js, React, Node and more. Add transcription in a few lines. Best for: web developers."
+    icon={<ThemedImage sources={{ light: "/img/integration-logos/vercel-ai-sdk.png", dark: "/img/integration-logos/vercel-ai-sdk-dark.png" }} alt="Vercel AI SDK logo" width="28px" height="28px" />}
+    href="/integrations-and-sdks/vercel-ai-sdk"
+  />
 </Grid>
 
 ## Telephony integrations

@@ -1,5 +1,6 @@
 import livekitSidebar from "./livekit/sidebar";
 import pipecatSidebar from "./pipecat/sidebar";
+import vercelAiSdkSidebar from "./vercel-ai-sdk/sidebar";
 
 export default {
   type: "category",
@@ -19,6 +20,7 @@ export default {
       id: "integrations-and-sdks/vapi",
       label: "Vapi",
     },
+    vercelAiSdkSidebar,
     {
       type: "doc",
       id: "integrations-and-sdks/twilio",
