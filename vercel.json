@@ -11,6 +11,35 @@
         {
           "key": "Content-Security-Policy",
           "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "Link",
+          "value": "<https://docs.speechmatics.com/llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.md",
+      "headers": [
+        {
+          "key": "Vary",
+          "value": "Accept"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.md",
+      "missing": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
         }
       ]
     }
@@ -19,6 +48,14 @@
     {
       "source": "/retrieve",
       "destination": "/api/retrieve"
+    },
+    {
+      "source": "/.well-known/search",
+      "destination": "/api/retrieve?via=well-known"
+    },
+    {
+      "source": "/:path(.*)\\.md",
+      "destination": "/api/not-found?path=:path"
     }
   ],
   "redirects": [

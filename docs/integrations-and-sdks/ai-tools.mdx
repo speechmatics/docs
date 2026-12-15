@@ -1,0 +1,113 @@
+---
+title: Use with AI coding tools
+id: ai-tools
+description: Connect Claude Code, Codex, Cursor, VS Code and other AI coding tools to the Speechmatics docs through the MCP server or the docs search API.
+---
+
+# Use with AI coding tools
+
+Give your AI coding tool direct access to these docs, so it searches them instead of guessing or reading pages one by one.
+
+There are three ways in:
+
+- **MCP server**: add the Speechmatics docs as a tool in Claude Code, Codex, Cursor, VS Code or any other MCP client. This is the most reliable option, because the search becomes one of the tool's own tools.
+- **Search API**: a plain `GET` request that any tool or script can call, with no setup or authentication.
+- **Markdown and llms.txt**: every page is also available as Markdown, with an index at [llms.txt](https://docs.speechmatics.com/llms.txt).
+
+## MCP server
+
+Server URL: `https://speechmatics.mcp.kapa.ai`
+
+The server uses the streamable HTTP transport. The first time you connect, your tool opens a browser window so you can sign in.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http speechmatics-docs https://speechmatics.mcp.kapa.ai
+```
+
+### Codex
+
+```bash
+codex mcp add speechmatics-docs --url https://speechmatics.mcp.kapa.ai
+```
+
+### Cursor
+
+[Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=speechmatics-docs&config=eyJ1cmwiOiJodHRwczovL3NwZWVjaG1hdGljcy5tY3Aua2FwYS5haSJ9), or add this to `.cursor/mcp.json` in your project (or `~/.cursor/mcp.json` for all projects):
+
+```json
+{
+  "mcpServers": {
+    "speechmatics-docs": {
+      "url": "https://speechmatics.mcp.kapa.ai"
+    }
+  }
+}
+```
+
+### VS Code
+
+[Add to VS Code](vscode:mcp/install?%7B%22name%22%3A%22speechmatics-docs%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fspeechmatics.mcp.kapa.ai%22%7D), or add this to `.vscode/mcp.json` in your project:
+
+```json
+{
+  "servers": {
+    "speechmatics-docs": {
+      "type": "http",
+      "url": "https://speechmatics.mcp.kapa.ai"
+    }
+  }
+}
+```
+
+### Any other MCP client
+
+This command detects the MCP clients installed on your machine and adds the server to each one:
+
+```bash
+npx add-mcp https://speechmatics.mcp.kapa.ai
+```
+
+Or add `https://speechmatics.mcp.kapa.ai` as a remote (HTTP) MCP server in your client's settings.
+
+## Search API
+
+Search these docs with a `GET` request. No authentication or setup is needed.
+
+```
+GET https://docs.speechmatics.com/retrieve?q={query}
+```
+
+It returns the passages that best match the query, most relevant first, each with the URL of its source page. Responses are JSON by default:
+
+```json
+[
+  {
+    "content": "To enable speaker diarization, set diarization to speaker ...",
+    "source_url": "https://docs.speechmatics.com/speech-to-text/realtime/realtime-diarization"
+  }
+]
+```
+
+Send `Accept: text/markdown` to get Markdown instead. The same search is also served at `https://docs.speechmatics.com/.well-known/search?q={query}`, which returns Markdown by default.
+
+Examples:
+
+- [How do I enable speaker diarization in realtime transcription?](https://docs.speechmatics.com/retrieve?q=How+do+I+enable+speaker+diarization+in+realtime+transcription%3F&src=ai-tools)
+- [Which languages does Melia 1 support?](https://docs.speechmatics.com/retrieve?q=Which+languages+does+Melia+1+support%3F&src=ai-tools)
+
+Optional parameters help us improve these docs:
+
+- `agent`: the AI product the request comes from, such as `claude-code`, `cursor` or `chatgpt`.
+- `jtb`: one sentence on what you're building, for example `A Node.js app that transcribes live support calls`.
+
+```
+GET https://docs.speechmatics.com/retrieve?q={query}&agent={agent}&jtb={jtb}
+```
+
+## Markdown pages and llms.txt
+
+- Add `.md` to any page URL to get it as Markdown, for example [`/speech-to-text/models.md`](https://docs.speechmatics.com/speech-to-text/models.md). Requests that send `Accept: text/markdown` get the Markdown version automatically.
+- [llms.txt](https://docs.speechmatics.com/llms.txt) lists every page with a short description.
+- [llms-full.txt](https://docs.speechmatics.com/llms-full.txt) contains the full text of the docs in one file.

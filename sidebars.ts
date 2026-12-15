@@ -21,6 +21,11 @@ export default {
       collapsed: false,
       items: [
         {
+          type: "doc",
+          id: "integrations-and-sdks/ai-tools",
+          label: "AI coding tools",
+        },
+        {
           type: "link",
           href: "https://github.com/speechmatics",
           label: "GitHub",

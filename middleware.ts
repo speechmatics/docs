@@ -19,8 +19,9 @@ export default function middleware(request: Request): Response | undefined {
 }
 
 export const config = {
-  // /retrieve and /api/ are excluded so agent search requests skip the
-  // middleware: /retrieve is rewritten to the api/retrieve.ts function in
-  // vercel.json and must not be redirected to /retrieve.md.
-  matcher: ["/((?!assets/|img/|js/|search/|api/|retrieve$).*)"],
+  // /retrieve, /.well-known/ and /api/ are excluded so agent search requests
+  // skip the middleware: /retrieve and /.well-known/search are rewritten to
+  // the api/retrieve.ts function in vercel.json and must not be redirected to
+  // /retrieve.md or /.well-known/search.md.
+  matcher: ["/((?!assets/|img/|js/|search/|api/|retrieve$|\\.well-known/).*)"],
 };
