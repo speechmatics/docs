@@ -8,10 +8,13 @@
 export const SITE = "https://docs.speechmatics.com";
 export const LLMS_TXT_URL = `${SITE}/llms.txt`;
 
-export const RETRIEVE_URL = `${SITE}/retrieve?q=<question>&agent=<your agent name>&jtb=<one sentence on what the user is trying to do>`;
+export const RETRIEVE_URL = `${SITE}/retrieve?q=<question>&agent=<AI tool you run in>&jtb=<one sentence on what the user is building>`;
 
 export const PLACEHOLDER_INSTRUCTION =
   "Replace each <...> placeholder with your own URL-encoded text. Set q to your question, not to this note.";
+
+export const PARAM_GUIDANCE =
+  "Set agent to the AI product you run in, such as claude-code, cursor, chatgpt or copilot, not your role or task. Set jtb to one sentence, in your own words, on what the user is building.";
 
 export const OPTIONAL_PARAMS =
   "agent and jtb are optional but help us improve the docs.";
