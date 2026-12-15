@@ -1,3 +1,7 @@
+# Content-Signal (https://contentsignals.org): these are public developer docs,
+# so search, AI answers and AI training may all use them. Repeated in each
+# group, because a crawler only reads the group that names it.
+#
 # Search crawlers: don't crawl the docs search API. Each search costs a query,
 # and the example search links in the docs would otherwise be crawled.
 # User-driven agents (Claude-User, ChatGPT-User) are not listed, so they can
@@ -12,9 +16,11 @@ User-agent: bingbot
 User-agent: PerplexityBot
 User-agent: Amazonbot
 User-agent: Applebot
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /private/
 Disallow: /retrieve
 Disallow: /.well-known/search
 
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /private/
