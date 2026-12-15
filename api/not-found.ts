@@ -95,30 +95,70 @@ export function pathWords(path: string): string[] {
   return [...new Set(words(decoded))];
 }
 
-// Pages scored by how many path words appear in their title (x3), URL (x2)
-// and description (x1). Pages with no matching word are left out.
+const SECTION_BOOST = 0.5;
+
+// Number of leading path segments the request and a page URL share.
+function sharedSegments(path: string, pageUrl: string): number {
+  const wanted = path.split("/").filter(Boolean);
+  const page = new URL(pageUrl).pathname
+    .replace(/\.md$/, "")
+    .split("/")
+    .filter(Boolean);
+  let n = 0;
+  while (n < wanted.length && n < page.length && wanted[n] === page[n]) n++;
+  return n;
+}
+
+// Only pages scoring at least this share of the best match are suggested.
+const MIN_SHARE_OF_BEST = 0.4;
+
+// Pages scored by the path words found in their title (x3), URL (x2) and
+// description (x1). Each word is weighted by how rare it is across all pages
+// (inverse document frequency), so words in almost every URL, such as
+// "speech" and "text", count for little. Weak matches are left out.
 export function suggest(
   path: string,
   pages: PageEntry[],
   limit = MAX_SUGGESTIONS,
 ): PageEntry[] {
   const wanted = pathWords(path);
-  if (wanted.length === 0) return [];
-  return pages
-    .map((page) => {
-      const title = new Set(words(page.title));
-      const url = new Set(words(new URL(page.url).pathname));
-      const description = new Set(words(page.description));
+  if (wanted.length === 0 || pages.length === 0) return [];
+
+  const indexed = pages.map((page) => ({
+    page,
+    title: new Set(words(page.title)),
+    url: new Set(words(new URL(page.url).pathname)),
+    description: new Set(words(page.description)),
+  }));
+  const weight = new Map<string, number>();
+  for (const w of wanted) {
+    const df = indexed.filter(
+      (p) => p.title.has(w) || p.url.has(w) || p.description.has(w),
+    ).length;
+    weight.set(w, Math.log((pages.length + 1) / (df + 1)));
+  }
+
+  const scored = indexed
+    .map(({ page, title, url, description }) => {
       let score = 0;
       for (const w of wanted) {
-        if (title.has(w)) score += 3;
-        if (url.has(w)) score += 2;
-        if (description.has(w)) score += 1;
+        const fields =
+          (title.has(w) ? 3 : 0) +
+          (url.has(w) ? 2 : 0) +
+          (description.has(w) ? 1 : 0);
+        score += fields * (weight.get(w) ?? 0);
       }
+      // Small boost for pages in the same URL section as the request, so
+      // /speech-to-text/translation prefers speech-to-text pages.
+      if (score > 0) score += SECTION_BOOST * sharedSegments(path, page.url);
       return { page, score };
     })
     .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score);
+
+  const best = scored[0]?.score ?? 0;
+  return scored
+    .filter(({ score }) => score >= best * MIN_SHARE_OF_BEST)
     .slice(0, limit)
     .map(({ page }) => page);
 }

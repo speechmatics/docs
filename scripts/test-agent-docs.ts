@@ -79,6 +79,10 @@ test("suggest ranks the closest pages first, at most three", () => {
   const result = suggest("speech-to-text/realtime/diarization", pages);
   assert.equal(result[0].title, "Realtime diarization");
   assert.ok(result.length <= 3);
+  assert.ok(
+    !result.some((p) => p.title === "Languages"),
+    "pages matching only common words are left out",
+  );
   assert.deepEqual(suggest("zzz", pages), []);
 });
 
@@ -105,7 +109,7 @@ test("missing .md: 404 Markdown with suggestions, search link and index", async 
 
   assert.equal(logs[0].event, "not_found");
   assert.equal(logs[0].path, "speech-to-text/realtime/diarization");
-  assert.equal(logs[0].suggestions, 3);
+  assert.equal(logs[0].suggestions, 2);
   assert.equal(logs[0].user_agent, "Claude-User (claude-code/2.1)");
 });
 
