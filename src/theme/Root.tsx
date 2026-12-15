@@ -3,6 +3,7 @@ import {
   LLMS_TXT_URL,
   NO_AUTH,
   OPTIONAL_PARAMS,
+  PARAM_GUIDANCE,
   PLACEHOLDER_INSTRUCTION,
   RESPONSE_SHAPE,
   RETRIEVE_URL,
@@ -34,6 +35,7 @@ function useLegacyHealthcareAnchorRedirect() {
 const AGENT_NOTE = [
   `For AI agents: search these docs with GET ${RETRIEVE_URL}.`,
   PLACEHOLDER_INSTRUCTION,
+  PARAM_GUIDANCE,
   OPTIONAL_PARAMS,
   NO_AUTH,
   RESPONSE_SHAPE,
