@@ -224,7 +224,7 @@ test("Accept: text/markdown returns Markdown as text/markdown", async () => {
   assert.equal(res.headers.get("content-type"), "text/markdown; charset=utf-8");
   assert.equal(res.headers.get("vary"), "Accept");
   const body = await res.text();
-  assert.match(body, /^# Search results for "diarization"/);
+  assert.match(body, /^# Search results for: diarization\n/);
   assert.match(body, /## Result 1/);
   assert.ok(
     body.includes(

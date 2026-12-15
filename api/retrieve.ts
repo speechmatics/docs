@@ -173,7 +173,9 @@ export function markdownSourceUrl(sourceUrl: string): string {
 }
 
 export function renderMarkdown(q: string, results: Result[]): string {
-  const header = `# Search results for "${q.replace(/\s+/g, " ").trim()}"\n\n`;
+  // "# Search results for:" marks the body as search results for scanners
+  // such as isitagentready (Cloudflare Search for Agents).
+  const header = `# Search results for: ${q.replace(/\s+/g, " ").trim()}\n\n`;
   if (results.length === 0) {
     return `${header}No results. Try different words, or browse the index of all pages: ${SITE_ORIGIN}/llms.txt\n`;
   }
