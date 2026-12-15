@@ -39,10 +39,5 @@ export default {
       id: "integrations-and-sdks/voice-sdk",
       label: "Voice SDK",
     },
-    {
-      type: "doc",
-      id: "integrations-and-sdks/ai-tools",
-      label: "AI coding tools",
-    },
   ],
 } as const;
