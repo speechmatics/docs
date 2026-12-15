@@ -62,10 +62,12 @@ If Audio Filtering is configured, words will be labelled with their volume like 
       ],
       "end_time": 0.39,
       "start_time": 0.15,
-      "volume": 12.34,
+      "volume": 12.3456,
       "type": "word"
     },
 ```
+
+`volume` is reported to 4 decimal places. A word has no `volume` if its audio was not measured, for example a word from before `audio_filtering_config` was enabled mid-session, so don't assume the key is always present.
 
 These values can be used as a guide to setting the volume threshold, but we recommend testing with your own domain-specific files to tune the parameter.
 
