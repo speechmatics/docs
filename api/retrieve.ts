@@ -1,36 +1,60 @@
-// GET /retrieve (rewritten here in vercel.json): documentation search for AI
-// agents. Logs who is calling and why, then proxies the question to the Kapa
-// retrieval worker, which holds the Kapa API key and sends only
-// `query` + `integration_id` to Kapa.
+// GET /retrieve and GET /.well-known/search (both rewritten here in
+// vercel.json): documentation search for AI agents. Logs who is calling and
+// where the link came from, then proxies the question to the Kapa retrieval
+// worker, which holds the Kapa API key and sends only `query` +
+// `integration_id` to Kapa.
 //
 // Query params:
-//   q      (required) the agent's question; forwarded to the worker unchanged
-//   agent  (optional) the calling agent's name, e.g. claude-code; logged only
-//   jtb    (optional) one sentence on the user's job-to-be-done; logged only
+//   q       (required) the question; forwarded to the worker unchanged
+//   src     (optional) where the link was published (page, html, llms, 404,
+//           ai-tools; see src/agent-instructions.ts); logged only
+//   format  (optional) json or md; overrides the Accept header
+//   agent   (optional) the calling agent's name, e.g. claude-code; logged only
+//   jtb     (optional) one sentence on the user's job-to-be-done; logged only
+//   via     set to well-known by the /.well-known/search rewrite
+//
+// Response format: JSON (the worker's {content, source_url}[] unchanged) by
+// default on /retrieve; Markdown when format=md, when the Accept header asks
+// for text/markdown, or on /.well-known/search unless JSON is asked for.
+// Markdown is sent as text/markdown only when the Accept header names it, and
+// as text/plain otherwise: Codex fails on text/markdown responses.
 //
 // One JSON log line per request (see LogEntry). No IP addresses or keys.
 
 export const UPSTREAM_URL = "https://speechmatics.kapa-retrieval.workers.dev/";
+export const SITE_ORIGIN = "https://docs.speechmatics.com";
 
 export const MAX_AGENT_LENGTH = 64;
 export const MAX_JTB_LENGTH = 300;
+export const MAX_SRC_LENGTH = 32;
+export const MAX_MARKDOWN_LENGTH = 20_000;
 const MAX_LOGGED_Q_LENGTH = 1000;
 const MAX_USER_AGENT_LENGTH = 256;
 
-// Same headers the worker sets, so callers see no difference.
-const RESPONSE_HEADERS = {
-  "Content-Type": "application/json",
+const CORS_HEADERS = {
   "Cache-Control": "no-store",
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
+  Vary: "Accept",
 };
 
+// Same headers the worker sets, so JSON callers see no difference.
+const JSON_HEADERS = { "Content-Type": "application/json", ...CORS_HEADERS };
+
 const MISSING_Q_ERROR = "Pass the question as the q query parameter.";
+const UNAVAILABLE_ERROR =
+  "The retrieval service is unavailable. Try again later.";
+
+export type Endpoint = "retrieve" | "well-known";
+export type Format = "json" | "markdown";
 
 export interface LogEntry {
   event: "retrieve";
   timestamp: string;
+  endpoint: Endpoint;
+  format: Format;
   q: string | null;
+  src: string | null;
   agent: string | null;
   jtb: string | null;
   user_agent: string | null;
@@ -70,13 +94,90 @@ export function sanitize(
     : cleaned;
 }
 
-function countResults(body: string): number | null {
+interface Result {
+  content: string;
+  source_url: string;
+}
+
+function parseResults(body: string): Result[] | null {
   try {
     const parsed: unknown = JSON.parse(body);
-    return Array.isArray(parsed) ? parsed.length : null;
+    if (!Array.isArray(parsed)) return null;
+    return parsed.map((item) => ({
+      content: typeof item?.content === "string" ? item.content : "",
+      source_url: typeof item?.source_url === "string" ? item.source_url : "",
+    }));
   } catch {
     return null;
   }
+}
+
+export function endpointOf(url: URL): Endpoint {
+  return url.searchParams.get("via") === "well-known" ||
+    url.pathname.replace(/\/+$/, "").endsWith("/.well-known/search")
+    ? "well-known"
+    : "retrieve";
+}
+
+export function chooseFormat(
+  params: URLSearchParams,
+  accept: string,
+  endpoint: Endpoint,
+): Format {
+  const format = params.get("format")?.trim().toLowerCase();
+  if (format === "json") return "json";
+  if (format === "md" || format === "markdown") return "markdown";
+  const a = accept.toLowerCase();
+  if (a.includes("text/markdown")) return "markdown";
+  if (endpoint === "well-known" && !a.includes("application/json")) {
+    return "markdown";
+  }
+  return "json";
+}
+
+function markdownHeaders(accept: string) {
+  const type = accept.toLowerCase().includes("text/markdown")
+    ? "text/markdown"
+    : "text/plain";
+  return { "Content-Type": `${type}; charset=utf-8`, ...CORS_HEADERS };
+}
+
+// Page URL of a docs result -> its Markdown version. Other URLs unchanged.
+export function markdownSourceUrl(sourceUrl: string): string {
+  try {
+    const url = new URL(sourceUrl);
+    if (url.origin !== SITE_ORIGIN) return sourceUrl;
+    const path = url.pathname.replace(/\/+$/, "");
+    if (path.endsWith(".md") || /\.[a-z0-9]+$/i.test(path)) {
+      return `${url.origin}${path}`;
+    }
+    return `${url.origin}${path === "" ? "/index" : path}.md`;
+  } catch {
+    return sourceUrl;
+  }
+}
+
+export function renderMarkdown(q: string, results: Result[]): string {
+  const header = `# Search results for "${q.replace(/\s+/g, " ").trim()}"\n\n`;
+  if (results.length === 0) {
+    return `${header}No results. Try different words, or browse the index of all pages: ${SITE_ORIGIN}/llms.txt\n`;
+  }
+
+  let out = `${header}${results.length} results from ${SITE_ORIGIN}, most relevant first. Open a result's Markdown link to read the full page.\n`;
+  let shown = 0;
+  for (const [i, result] of results.entries()) {
+    const source = result.source_url
+      ? `Source: ${result.source_url} (Markdown: ${markdownSourceUrl(result.source_url)})\n\n`
+      : "";
+    const section = `\n## Result ${i + 1}\n\n${source}${result.content.trim()}\n`;
+    if (out.length + section.length > MAX_MARKDOWN_LENGTH && shown > 0) break;
+    out += section.slice(0, MAX_MARKDOWN_LENGTH - out.length);
+    shown++;
+  }
+  if (shown < results.length) {
+    out += `\n${results.length - shown} more results were left out to keep this response short. Search again with more specific words to narrow them down.\n`;
+  }
+  return out;
 }
 
 export async function handleRetrieve(
@@ -84,13 +185,25 @@ export async function handleRetrieve(
   deps: Deps = defaultDeps,
 ): Promise<Response> {
   if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: RESPONSE_HEADERS });
+    return new Response(null, { status: 204, headers: JSON_HEADERS });
   }
 
   const started = deps.now();
-  const params = new URL(request.url).searchParams;
+  const url = new URL(request.url);
+  const params = url.searchParams;
+  const accept = request.headers.get("accept") ?? "";
+  const endpoint = endpointOf(url);
+  const format = chooseFormat(params, accept, endpoint);
   const rawQ = params.get("q");
   const q = rawQ?.trim() ?? "";
+
+  const error = (status: number, message: string) =>
+    format === "markdown"
+      ? new Response(
+          `# Error\n\n${message} Example: ${SITE_ORIGIN}/retrieve?q=how+to+enable+diarization\n`,
+          { status, headers: markdownHeaders(accept) },
+        )
+      : Response.json({ error: message }, { status, headers: JSON_HEADERS });
 
   let status: number;
   let resultCount: number | null = null;
@@ -98,10 +211,7 @@ export async function handleRetrieve(
 
   if (!q) {
     status = 400;
-    response = Response.json(
-      { error: MISSING_Q_ERROR },
-      { status, headers: RESPONSE_HEADERS },
-    );
+    response = error(status, MISSING_Q_ERROR);
   } else {
     const upstream = new URL(UPSTREAM_URL);
     upstream.searchParams.set("q", rawQ ?? "");
@@ -111,21 +221,35 @@ export async function handleRetrieve(
       });
       const body = await upstreamResponse.text();
       status = upstreamResponse.status;
-      if (upstreamResponse.ok) resultCount = countResults(body);
-      response = new Response(body, { status, headers: RESPONSE_HEADERS });
+      const results = upstreamResponse.ok ? parseResults(body) : null;
+      if (results) resultCount = results.length;
+
+      if (format === "json") {
+        response = new Response(body, { status, headers: JSON_HEADERS });
+      } else if (results) {
+        response = new Response(renderMarkdown(q, results), {
+          status,
+          headers: markdownHeaders(accept),
+        });
+      } else {
+        response = error(
+          status,
+          `The search failed (HTTP ${status}). Try again later.`,
+        );
+      }
     } catch {
       status = 502;
-      response = Response.json(
-        { error: "The retrieval service is unavailable. Try again later." },
-        { status, headers: RESPONSE_HEADERS },
-      );
+      response = error(status, UNAVAILABLE_ERROR);
     }
   }
 
   const entry: LogEntry = {
     event: "retrieve",
     timestamp: new Date(started).toISOString(),
+    endpoint,
+    format,
     q: sanitize(rawQ, MAX_LOGGED_Q_LENGTH),
+    src: sanitize(params.get("src"), MAX_SRC_LENGTH),
     agent: sanitize(params.get("agent"), MAX_AGENT_LENGTH),
     jtb: sanitize(params.get("jtb"), MAX_JTB_LENGTH),
     user_agent: sanitize(

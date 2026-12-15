@@ -11,6 +11,10 @@
         {
           "key": "Content-Security-Policy",
           "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "Link",
+          "value": "<https://docs.speechmatics.com/llms.txt>; rel=\"describedby\""
         }
       ]
     }
@@ -19,6 +23,14 @@
     {
       "source": "/retrieve",
       "destination": "/api/retrieve"
+    },
+    {
+      "source": "/.well-known/search",
+      "destination": "/api/retrieve?via=well-known"
+    },
+    {
+      "source": "/:path(.*)\\.md",
+      "destination": "/api/not-found?path=:path"
     }
   ],
   "redirects": [
