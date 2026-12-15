@@ -5,8 +5,7 @@
 // - On every generated Markdown page:
 //   - adds `agent:` YAML front matter (Cloudflare "Search for Agents"
 //     convention) pointing at /.well-known/search, and
-//   - adds a short note under the title with ready-to-open example searches
-//     built from the page title and headings.
+//   - adds a short note under the title on how to search the docs.
 // - Writes /.well-known/api-catalog (RFC 9727) from src/api-catalog.ts. The
 //   llms.txt section links the published API specs and the catalog.
 // - Writes the MCP server card, Agent Skills index and skill, and AI Catalog
@@ -24,13 +23,10 @@ import {
   AI_TOOLS_URL,
   LLMS_TXT_URL,
   MCP_SERVER_URL,
-  OPTIONAL_ATTRIBUTION,
-  SEARCH_DETAILS,
-  SEARCH_SUMMARY,
-  SEARCH_TEMPLATE,
+  RETRIEVE_URL,
+  SEARCH_INSTRUCTIONS,
   SEARCH_TIP,
   WELL_KNOWN_SEARCH_TEMPLATE,
-  searchLink,
 } from "../src/agent-instructions";
 import {
   API_CATALOG_PATH,
@@ -59,15 +55,9 @@ export function sha256Digest(content: string): string {
 export const LLMS_HEADING = "## Search these docs";
 export const llmsSection = `${LLMS_HEADING}
 
-\`GET ${SEARCH_TEMPLATE}\` ${SEARCH_SUMMARY} ${SEARCH_DETAILS} ${SEARCH_TIP}
+\`GET ${RETRIEVE_URL}\`
 
-Examples:
-
-- ${searchLink("How do I enable speaker diarization in realtime transcription?", "llms")}
-- ${searchLink("Which languages does Melia 1 support?", "llms")}
-- ${searchLink("Batch transcription quickstart in Python", "llms")}
-
-${OPTIONAL_ATTRIBUTION}
+${SEARCH_INSTRUCTIONS} ${SEARCH_TIP}
 
 The same search is also served at \`${WELL_KNOWN_SEARCH_TEMPLATE}\`, which returns Markdown.
 
@@ -81,69 +71,10 @@ All APIs, including the WebSocket APIs: ${API_CATALOG_URL} (RFC 9727 API catalog
 
 `;
 
-export const PAGE_NOTE_START = "> Search these docs:";
-
-// Headings that make poor search queries on their own.
-const GENERIC_HEADINGS = new Set([
-  "overview",
-  "introduction",
-  "example",
-  "examples",
-  "next steps",
-  "prerequisites",
-  "summary",
-  "see also",
-  "related",
-  "resources",
-  "faq",
-  "faqs",
-  "notes",
-  "note",
-]);
-
-// Docusaurus headings in the generated Markdown end with an anchor link:
-// `## Agent STT models[\u200b](#agent-stt-models "Direct link to Agent STT models")`
-export function cleanHeading(raw: string): string {
-  return raw
-    .replace(/^#+\s*/, "")
-    .replace(/\[\u200b?\]\(#[^)]*\)\s*$/u, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[`*_]/g, "")
-    .replace(/\u200b/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-// Up to three example searches for a page: its title, then "title: heading"
-// for the first two specific H2 headings.
-export function exampleQueries(content: string): string[] {
-  const lines = content.split("\n");
-  const title = cleanHeading(lines.find((l) => l.startsWith("# ")) ?? "");
-  if (!title) return [];
-
-  const queries = [title];
-  for (const line of lines) {
-    if (queries.length >= 3) break;
-    if (!line.startsWith("## ")) continue;
-    const heading = cleanHeading(line);
-    if (!heading || GENERIC_HEADINGS.has(heading.toLowerCase())) continue;
-    const query = heading.toLowerCase().includes(title.toLowerCase())
-      ? heading
-      : `${title}: ${heading}`;
-    if (!queries.includes(query)) queries.push(query);
-  }
-  return queries;
-}
-
-export function pageNote(content: string): string {
-  const examples = exampleQueries(content)
-    .map((q) => `[${q.replace(/[[\]]/g, "")}](${searchLink(q, "page")})`)
-    .join(", ");
-  const exampleText = examples ? ` Examples: ${examples}.` : "";
-  return `${PAGE_NOTE_START} \`GET ${SEARCH_TEMPLATE}\` ${SEARCH_SUMMARY} ${SEARCH_DETAILS}${exampleText} ${OPTIONAL_ATTRIBUTION} Full index: ${LLMS_TXT_URL}
+export const PAGE_NOTE_START = "> For AI agents: search these docs with";
+export const pageNote = `${PAGE_NOTE_START} \`GET ${RETRIEVE_URL}\`. ${SEARCH_INSTRUCTIONS} Full index: ${LLMS_TXT_URL}
 
 `;
-}
 
 // JSON strings are valid YAML double-quoted scalars.
 export const frontMatter = `---
@@ -177,9 +108,7 @@ export function insertAfterHeader(content: string, block: string, key: string) {
 }
 
 export function annotatePage(content: string): string {
-  return addFrontMatter(
-    insertAfterHeader(content, pageNote(content), PAGE_NOTE_START),
-  );
+  return addFrontMatter(insertAfterHeader(content, pageNote, PAGE_NOTE_START));
 }
 
 async function findMarkdownFiles(dir: string): Promise<string[]> {

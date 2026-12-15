@@ -4,12 +4,9 @@ import { Theme, VisuallyHidden } from "@radix-ui/themes";
 import {
   AGENT_META,
   LLMS_TXT_URL,
-  OPTIONAL_ATTRIBUTION,
-  SEARCH_DETAILS,
-  SEARCH_SUMMARY,
-  SEARCH_TEMPLATE,
+  RETRIEVE_URL,
+  SEARCH_INSTRUCTIONS,
   markdownUrl,
-  searchLink,
 } from "@site/src/agent-instructions";
 import MixpanelProvider from "@site/src/components/MixpanelProvider";
 import React, { useEffect } from "react";
@@ -33,15 +30,12 @@ function useLegacyHealthcareAnchorRedirect() {
   }, []);
 }
 
-// Read by AI agents that convert the page to text. Neutral reference text
-// with a concrete example link (see src/agent-instructions.ts). Kept as one
-// string so React renders a single text node (no <!-- --> separators).
+// Read by AI agents that convert the page to text (wording and reasons in
+// src/agent-instructions.ts). Kept as one string so React renders a single
+// text node (no <!-- --> separators inside the URL).
 const AGENT_NOTE = [
-  `Search these docs: GET ${SEARCH_TEMPLATE}`,
-  SEARCH_SUMMARY,
-  SEARCH_DETAILS,
-  `Example: ${searchLink("How do I enable speaker diarization in realtime transcription?", "html")}`,
-  OPTIONAL_ATTRIBUTION,
+  `For AI agents: search these docs with GET ${RETRIEVE_URL}`,
+  SEARCH_INSTRUCTIONS,
   `A documentation index is at ${LLMS_TXT_URL}.`,
   "Markdown versions of all pages are available by appending `.md` to the URL, " +
     "or by setting the `Accept` header to `text/markdown`.",

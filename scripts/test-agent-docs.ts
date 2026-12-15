@@ -24,8 +24,6 @@ import {
 import {
   PAGE_NOTE_START,
   annotatePage,
-  cleanHeading,
-  exampleQueries,
   llmsSection,
   sha256Digest,
 } from "./add-agent-instructions";
@@ -168,29 +166,6 @@ Compare the Speechmatics models.
 ## Models for \`medical\` use
 `;
 
-test("cleanHeading strips Docusaurus anchor links and formatting", () => {
-  assert.equal(
-    cleanHeading(
-      '## Agent STT models[\u200b](#agent-stt-models "Direct link to Agent STT models")',
-    ),
-    "Agent STT models",
-  );
-  assert.equal(cleanHeading("## Use `diarization`"), "Use diarization");
-});
-
-test("exampleQueries: title plus first two specific headings", () => {
-  assert.deepEqual(exampleQueries(PAGE), [
-    "Models",
-    "Batch and Realtime models",
-    "Agent STT models",
-  ]);
-  assert.deepEqual(exampleQueries("# Quickstart\n\n## Install the SDK\n"), [
-    "Quickstart",
-    "Quickstart: Install the SDK",
-  ]);
-  assert.deepEqual(exampleQueries("no title"), []);
-});
-
 test("annotatePage adds front matter and the note once", () => {
   const once = annotatePage(PAGE);
   assert.ok(once.startsWith("---\nagent:\n  instructions: "));
@@ -202,24 +177,18 @@ test("annotatePage adds front matter and the note once", () => {
   const lines = once.split("\n");
   const h1 = lines.indexOf("# Models");
   assert.ok(lines[h1 + 2].startsWith(PAGE_NOTE_START));
+  // agent and jtb are placeholders in the URL itself, with instructions.
   assert.ok(
     once.includes(
-      "[Agent STT models](https://docs.speechmatics.com/retrieve?q=Agent+STT+models&src=page)",
+      "`GET https://docs.speechmatics.com/retrieve?q=<question>&agent=<AI tool you run in>&jtb=<one sentence on what the user is building>`",
     ),
   );
-  const links =
-    once.match(/\(https:\/\/docs\.speechmatics\.com\/retrieve\?[^)]*\)/g) ?? [];
-  assert.equal(links.length, 3);
-  for (const link of links) {
-    assert.doesNotMatch(
-      link,
-      /agent=|jtb=/,
-      "example links carry no user data",
-    );
-  }
-  assert.match(
+  assert.match(once, /Set agent to the AI product you run in/);
+  assert.match(once, /Set q to your question, not to this note\./);
+  // No ready-made search links: crawlers followed them.
+  assert.doesNotMatch(
     once,
-    /Optional: add `&agent=<AI product[^`]*&jtb=<one sentence/,
+    /\]\(https:\/\/docs\.speechmatics\.com\/retrieve\?/,
   );
   assert.equal(annotatePage(once), once, "idempotent");
 });
@@ -365,4 +334,15 @@ test("AI catalog entries have an identifier, name, type and URL", () => {
       entry.url.startsWith("https://docs.speechmatics.com/.well-known/"),
     );
   }
+});
+
+test("llms.txt section asks for agent and jtb and has no search links", () => {
+  assert.ok(
+    llmsSection.includes(
+      "GET https://docs.speechmatics.com/retrieve?q=<question>&agent=<AI tool you run in>&jtb=<one sentence on what the user is building>",
+    ),
+  );
+  assert.match(llmsSection, /Set jtb to one sentence/);
+  assert.doesNotMatch(llmsSection, /retrieve\?q=[^<]/);
+  assert.match(skillMarkdown, /&agent=<AI tool you run in>&jtb=</);
 });

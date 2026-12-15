@@ -9,6 +9,7 @@ import {
   MAX_AGENT_LENGTH,
   MAX_JTB_LENGTH,
   UPSTREAM_URL,
+  agentFromUserAgent,
   chooseFormat,
   handleRetrieve,
   isCrawler,
@@ -86,6 +87,7 @@ test("q + agent + jtb: 200, agent and jtb are logged but not forwarded", async (
 
   assert.deepEqual(Object.keys(logs[0]).sort(), [
     "agent",
+    "agent_from_ua",
     "duration_ms",
     "endpoint",
     "event",
@@ -363,4 +365,59 @@ test("user-driven agents are not treated as crawlers", () => {
     assert.equal(isCrawler(ua), true, ua);
   }
   assert.equal(isCrawler(null), false);
+});
+
+test("agent_from_ua: the tool is guessed from the User-Agent and logged", async () => {
+  const cases: [string, string | null][] = [
+    [
+      "Claude-User (claude-code/2.1.346; +https://support.anthropic.com/)",
+      "claude-code",
+    ],
+    ["Claude-User (+https://support.anthropic.com/)", "claude"],
+    [
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/19.9903.1 Chrome/156.0.8078.129 Electron/45.7.0 Safari/537.36 MSIX",
+      "claude-desktop",
+    ],
+    [
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
+      "chatgpt",
+    ],
+    [
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OpenCode-User/1.0; +https://opencode.ai",
+      "opencode",
+    ],
+    ["curl/8.7.1", "curl"],
+    ["python-requests/2.34.2", "python"],
+    [
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_2) Chrome/122.0.0.0 Safari/537.36",
+      null,
+    ],
+  ];
+  for (const [ua, expected] of cases) {
+    assert.equal(agentFromUserAgent(ua), expected, ua);
+  }
+  assert.equal(agentFromUserAgent(null), null);
+
+  const { logs, deps } = setup(ok);
+  await handleRetrieve(
+    req("?q=diarization", { "user-agent": "curl/8.7.1" }),
+    deps,
+  );
+  assert.equal(logs[0].agent, null);
+  assert.equal(logs[0].agent_from_ua, "curl");
+});
+
+test("ShapBot and SpiceHarvester are blocked as crawlers", () => {
+  assert.equal(
+    isCrawler(
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ShapBot/0.1.0",
+    ),
+    true,
+  );
+  assert.equal(
+    isCrawler(
+      "Mozilla/5.0 (compatible; SpiceHarvester/1.0; research; contact: searchbot@faustian.trade)",
+    ),
+    true,
+  );
 });

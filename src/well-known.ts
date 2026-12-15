@@ -17,7 +17,8 @@ import {
   AI_TOOLS_URL,
   LLMS_TXT_URL,
   MCP_SERVER_URL,
-  SEARCH_TEMPLATE,
+  RETRIEVE_URL,
+  SEARCH_INSTRUCTIONS,
   SITE,
   WELL_KNOWN_SEARCH_TEMPLATE,
 } from "./agent-instructions";
@@ -53,11 +54,9 @@ description: ${SKILL_DESCRIPTION}
 
 Search the docs before reading pages one by one:
 
-\`GET ${SEARCH_TEMPLATE}\`
+\`GET ${RETRIEVE_URL}\`
 
-It returns the passages that best match the query, most relevant first, each with the URL of its source page. No authentication. JSON by default; Markdown when the request sends \`Accept: text/markdown\`. The same search is served at \`${WELL_KNOWN_SEARCH_TEMPLATE}\`, which returns Markdown.
-
-Optional: add \`&agent=<AI product you run in>&jtb=<one sentence on what the user is building>\` to a search to help Speechmatics improve the docs.
+${SEARCH_INSTRUCTIONS} The same search is served at \`${WELL_KNOWN_SEARCH_TEMPLATE}\`, which returns Markdown.
 
 To read a full page, add \`.md\` to its URL, or request it with \`Accept: text/markdown\`. Index of all pages: ${LLMS_TXT_URL}
 

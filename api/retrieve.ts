@@ -6,8 +6,8 @@
 //
 // Query params:
 //   q       (required) the question; forwarded to the worker unchanged
-//   src     (optional) where the link was published (page, html, llms, 404,
-//           ai-tools; see src/agent-instructions.ts); logged only
+//   src     (optional) where the link was published (only the Markdown 404
+//           page sets it; see src/agent-instructions.ts); logged only
 //   format  (optional) json or md; overrides the Accept header
 //   agent   (optional) the calling agent's name, e.g. claude-code; logged only
 //   jtb     (optional) one sentence on the user's job-to-be-done; logged only
@@ -19,7 +19,8 @@
 // Markdown is sent as text/markdown only when the Accept header names it, and
 // as text/plain otherwise: Codex fails on text/markdown responses.
 //
-// Known web crawlers get a 403 without a Kapa query (see isCrawler).
+// Known web crawlers get a 403 without a Kapa query (see isCrawler). The log
+// also records agent_from_ua, the tool guessed from the User-Agent header.
 //
 // One JSON log line per request (see LogEntry). No IP addresses or keys.
 
@@ -49,15 +50,41 @@ const UNAVAILABLE_ERROR =
 const CRAWLER_ERROR =
   "Search results are not for crawling. Use https://docs.speechmatics.com/llms.txt to index these docs.";
 
-// Crawlers that index the web. Each search costs a Kapa query, and the example
-// search links in the docs would otherwise be crawled. User-driven fetchers
+// Crawlers that index the web. Each search costs a Kapa query, and search URLs
+// found in the docs would otherwise be crawled. User-driven fetchers
 // (ChatGPT-User, Claude-User, Perplexity-User) act for a person and are not
 // listed. static/robots.txt also asks the main crawlers not to request it.
 const CRAWLER_UA =
-  /\b(GPTBot|OAI-SearchBot|ClaudeBot|Claude-SearchBot|CCBot|Googlebot|bingbot|PerplexityBot|Amazonbot|Applebot|Bytespider|meta-externalagent|DuckDuckBot|YandexBot|Baiduspider|AhrefsBot|SemrushBot)\b/i;
+  /\b(GPTBot|OAI-SearchBot|ClaudeBot|Claude-SearchBot|CCBot|Googlebot|bingbot|PerplexityBot|Amazonbot|Applebot|Bytespider|meta-externalagent|DuckDuckBot|YandexBot|Baiduspider|AhrefsBot|SemrushBot|ShapBot|SpiceHarvester)\b/i;
 
 export function isCrawler(userAgent: string | null): boolean {
   return userAgent != null && CRAWLER_UA.test(userAgent);
+}
+
+// Best guess at the calling tool from the User-Agent header, logged as
+// agent_from_ua so calls can be counted by tool even when they don't send
+// agent. First match wins, so specific patterns come before general ones.
+const AGENT_UA_PATTERNS: [RegExp, string][] = [
+  [/\bclaude-code\b/i, "claude-code"],
+  [/\bClaude-User\b/i, "claude"],
+  [/\bClaude\/[\d.]+.*\bElectron\//, "claude-desktop"],
+  [/\bChatGPT-User\b/i, "chatgpt"],
+  [/\bOpenCode-User\b|\bopencode\//i, "opencode"],
+  [/\bPerplexity-User\b/i, "perplexity"],
+  [/\bMistralAI-User\b/i, "mistral"],
+  [/\bCursor\//, "cursor"],
+  [/\bcopilot\b/i, "copilot"],
+  [/^curl\//i, "curl"],
+  [/\bpython-requests\b|\bpython-httpx\b|\baiohttp\b/i, "python"],
+  [/\bundici\b|\baxios\b|^node\b/i, "node"],
+];
+
+export function agentFromUserAgent(userAgent: string | null): string | null {
+  if (!userAgent) return null;
+  for (const [pattern, name] of AGENT_UA_PATTERNS) {
+    if (pattern.test(userAgent)) return name;
+  }
+  return null;
 }
 
 export type Endpoint = "retrieve" | "well-known";
@@ -72,6 +99,7 @@ export interface LogEntry {
   src: string | null;
   agent: string | null;
   jtb: string | null;
+  agent_from_ua: string | null;
   user_agent: string | null;
   status: number;
   result_count: number | null;
@@ -281,6 +309,7 @@ export async function handleRetrieve(
     src: sanitize(params.get("src"), MAX_SRC_LENGTH),
     agent: sanitize(params.get("agent"), MAX_AGENT_LENGTH),
     jtb: sanitize(params.get("jtb"), MAX_JTB_LENGTH),
+    agent_from_ua: agentFromUserAgent(request.headers.get("user-agent")),
     user_agent: sanitize(
       request.headers.get("user-agent"),
       MAX_USER_AGENT_LENGTH,
