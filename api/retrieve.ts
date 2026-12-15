@@ -19,6 +19,8 @@
 // Markdown is sent as text/markdown only when the Accept header names it, and
 // as text/plain otherwise: Codex fails on text/markdown responses.
 //
+// Known web crawlers get a 403 without a Kapa query (see isCrawler).
+//
 // One JSON log line per request (see LogEntry). No IP addresses or keys.
 
 export const UPSTREAM_URL = "https://speechmatics.kapa-retrieval.workers.dev/";
@@ -44,6 +46,19 @@ const JSON_HEADERS = { "Content-Type": "application/json", ...CORS_HEADERS };
 const MISSING_Q_ERROR = "Pass the question as the q query parameter.";
 const UNAVAILABLE_ERROR =
   "The retrieval service is unavailable. Try again later.";
+const CRAWLER_ERROR =
+  "Search results are not for crawling. Use https://docs.speechmatics.com/llms.txt to index these docs.";
+
+// Crawlers that index the web. Each search costs a Kapa query, and the example
+// search links in the docs would otherwise be crawled. User-driven fetchers
+// (ChatGPT-User, Claude-User, Perplexity-User) act for a person and are not
+// listed. static/robots.txt also asks the main crawlers not to request it.
+const CRAWLER_UA =
+  /\b(GPTBot|OAI-SearchBot|ClaudeBot|Claude-SearchBot|CCBot|Googlebot|bingbot|PerplexityBot|Amazonbot|Applebot|Bytespider|meta-externalagent|DuckDuckBot|YandexBot|Baiduspider|AhrefsBot|SemrushBot)\b/i;
+
+export function isCrawler(userAgent: string | null): boolean {
+  return userAgent != null && CRAWLER_UA.test(userAgent);
+}
 
 export type Endpoint = "retrieve" | "well-known";
 export type Format = "json" | "markdown";
@@ -209,7 +224,19 @@ export async function handleRetrieve(
   let resultCount: number | null = null;
   let response: Response;
 
-  if (!q) {
+  if (isCrawler(request.headers.get("user-agent"))) {
+    status = 403;
+    response =
+      format === "markdown"
+        ? new Response(`# Error\n\n${CRAWLER_ERROR}\n`, {
+            status,
+            headers: markdownHeaders(accept),
+          })
+        : Response.json(
+            { error: CRAWLER_ERROR },
+            { status, headers: JSON_HEADERS },
+          );
+  } else if (!q) {
     status = 400;
     response = error(status, MISSING_Q_ERROR);
   } else {

@@ -11,6 +11,7 @@ import {
   UPSTREAM_URL,
   chooseFormat,
   handleRetrieve,
+  isCrawler,
   markdownSourceUrl,
   sanitize,
 } from "../api/retrieve";
@@ -320,4 +321,46 @@ test("markdownSourceUrl and chooseFormat", () => {
   );
   assert.equal(chooseFormat(p(""), "*/*", "well-known"), "markdown");
   assert.equal(chooseFormat(p(""), "application/json", "well-known"), "json");
+});
+
+test("known crawlers get a 403 without a Kapa query, and are logged", async () => {
+  const { calls, logs, deps } = setup(ok);
+  const crawler =
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)";
+
+  const res = await handleRetrieve(
+    req("?q=Authentication&src=page", { "user-agent": crawler }),
+    deps,
+  );
+  assert.equal(res.status, 403);
+  assertStandardHeaders(res);
+  assert.match((await res.json()).error, /not for crawling/);
+
+  const md = await handleRetrieve(
+    req("?q=Authentication&format=md", { "user-agent": "Googlebot/2.1" }),
+    deps,
+  );
+  assert.equal(md.status, 403);
+  assert.match(await md.text(), /^# Error/);
+
+  assert.equal(calls.length, 0);
+  assert.equal(logs.length, 2);
+  assert.equal(logs[0].status, 403);
+  assert.equal(logs[0].src, "page");
+  assert.equal(logs[0].result_count, null);
+});
+
+test("user-driven agents are not treated as crawlers", () => {
+  for (const ua of [
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
+    "Claude-User (claude-code/2.1.345; +https://support.anthropic.com/)",
+    "Mozilla/5.0 (compatible; Perplexity-User/1.0)",
+    "curl/8.7.1",
+  ]) {
+    assert.equal(isCrawler(ua), false, ua);
+  }
+  for (const ua of ["ClaudeBot/1.0", "Claude-SearchBot/1.0", "CCBot/2.0"]) {
+    assert.equal(isCrawler(ua), true, ua);
+  }
+  assert.equal(isCrawler(null), false);
 });
