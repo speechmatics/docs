@@ -61,11 +61,11 @@ Sets how much the SDK logs, for all engines. Leave it at the default in producti
 void sm_set_license_token(const char *token, size_t token_len);
 ```
 
-Sets the license token: the `signedclaimstoken` value from `license.json`. Use this to embed the license in your application, typically obfuscated, rather than shipping `license.json`. See [Set the on-device SDK license](/deployments/on-device/license).
+Sets the license token from the portal. Use this to embed the license in your application, typically obfuscated, rather than setting an environment variable on the end user's machine. See [Set the on-device SDK license](/deployments/on-device/license).
 
 | Parameter | Description |
 |---|---|
-| `token` | The license token. `NULL` clears the token, so later engines read the `LICENSE_TOKEN` or `SM_LICENSE_FILE` environment variable. |
+| `token` | The license token. `NULL` clears the token, so later engines read the `LICENSE_TOKEN` environment variable, or `SM_LICENSE_FILE` if you have a license file. |
 | `token_len` | Length of `token` in bytes. `0` is the same as `NULL`. |
 
 The token applies to every engine created after the call. Engines already created are unaffected. Call it once, before any `sm_create_engine`.

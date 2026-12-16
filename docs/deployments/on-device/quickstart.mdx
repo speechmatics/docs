@@ -19,7 +19,8 @@ From the [portal](https://portal.speechmatics.com/on-device), download:
 
 - the SDK archive for your platform
 - the language pack for the language of your audio
-- your license file, `license.json`
+
+Copy your license token from the same page.
 
 ## 2. Extract the archives
 
@@ -48,19 +49,19 @@ The language pack extracts to `<language>/<hash>/`, such as `en/<hash>/`. That d
 
 ## 3. Set the license
 
-For this quickstart, point the `SM_LICENSE_FILE` environment variable at the `license.json` file you downloaded. The SDK reads the license token from it.
+For this quickstart, set the `LICENSE_TOKEN` environment variable to your license token.
 
 <Tabs groupId="os">
   <TabItem value="linux-macos" label="Linux / macOS">
     ```bash
-    # Tell the SDK where your license file is
-    export SM_LICENSE_FILE=/path/to/license.json
+    # Give the SDK your license token
+    export LICENSE_TOKEN=<your-license-token>
     ```
   </TabItem>
   <TabItem value="windows" label="Windows">
     ```powershell
-    # Tell the SDK where your license file is
-    $env:SM_LICENSE_FILE = "C:\path\to\license.json"
+    # Give the SDK your license token
+    $env:LICENSE_TOKEN = "<your-license-token>"
     ```
   </TabItem>
 </Tabs>
@@ -100,7 +101,7 @@ To use hardware acceleration, add `-c` for CoreML on macOS or `-d` for DirectML 
 {/* The portal and emails link to https://docs.speechmatics.com/deployments/on-device/quickstart#troubleshoot-the-reference-app: do not change directory structure or this heading without checking. */}
 ## Troubleshoot the reference app
 
-- **Transcription fails with a license error:** check that `SM_LICENSE_FILE` is the full path to your `license.json`, and that the license has not expired.
+- **Transcription fails with a license error:** check that `LICENSE_TOKEN` holds the whole token from the portal, and that the license has not expired.
 - **Wrong or missing ONNX Runtime on Windows:** Windows ships its own `onnxruntime.dll` in `C:\Windows\System32`. Keep `reference-managed.exe` in `sdk\bin\`, beside the bundled DLLs, so it loads the SDK's copy.
 - **Chunk length rejected on macOS:** omit `-k`. The reference app then uses the language pack's chunk length.
 - **Garbled or empty transcript:** check that the audio is raw 16 kHz mono PCM, as in [step 4](#4-convert-your-audio).
