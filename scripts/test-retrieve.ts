@@ -407,17 +407,24 @@ test("agent_from_ua: the tool is guessed from the User-Agent and logged", async 
   assert.equal(logs[0].agent_from_ua, "curl");
 });
 
-test("ShapBot and SpiceHarvester are blocked as crawlers", () => {
-  assert.equal(
-    isCrawler(
-      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ShapBot/0.1.0",
-    ),
-    true,
-  );
-  assert.equal(
-    isCrawler(
-      "Mozilla/5.0 (compatible; SpiceHarvester/1.0; research; contact: searchbot@faustian.trade)",
-    ),
-    true,
-  );
+test("crawlers seen in the logs are blocked; scanners and browsers are not", () => {
+  for (const ua of [
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ShapBot/0.1.0",
+    "Mozilla/5.0 (compatible; SpiceHarvester/1.0; research; contact: searchbot@faustian.trade)",
+    "Mozilla/5.0 (compatible; GoogleOther)",
+    "Mozilla/5.0 (compatible; MJ12bot/v1.4.8; http://mj12bot.com/)",
+    "Mozilla/5.0 (compatible; zedsearch-bot/1.0)",
+    "Algolia Crawler/1.0",
+    "PGB/1.0 (+https://pargion.com)",
+    "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36",
+  ]) {
+    assert.equal(isCrawler(ua), true, ua);
+  }
+  for (const ua of [
+    "OraBot/1.0 (+https://ora.ai/bot)",
+    "Mozilla/5.0 (compatible; AgentReadinessScanner/1.0; +https://isitagentready.com)",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+  ]) {
+    assert.equal(isCrawler(ua), false, ua);
+  }
 });

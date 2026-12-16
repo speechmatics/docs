@@ -53,12 +53,21 @@ const CRAWLER_ERROR =
 // Crawlers that index the web. Each search costs a Kapa query, and search URLs
 // found in the docs would otherwise be crawled. User-driven fetchers
 // (ChatGPT-User, Claude-User, Perplexity-User) act for a person and are not
-// listed. static/robots.txt also asks the main crawlers not to request it.
+// listed, and neither are agent-readiness scanners (OraBot, isitagentready).
+// static/robots.txt also asks the main crawlers not to request it.
 const CRAWLER_UA =
-  /\b(GPTBot|OAI-SearchBot|ClaudeBot|Claude-SearchBot|CCBot|Googlebot|bingbot|PerplexityBot|Amazonbot|Applebot|Bytespider|meta-externalagent|DuckDuckBot|YandexBot|Baiduspider|AhrefsBot|SemrushBot|ShapBot|SpiceHarvester)\b/i;
+  /\b(GPTBot|OAI-SearchBot|ClaudeBot|Claude-SearchBot|CCBot|Googlebot|GoogleOther|bingbot|PerplexityBot|Amazonbot|Applebot|Bytespider|meta-externalagent|DuckDuckBot|YandexBot|Baiduspider|AhrefsBot|SemrushBot|MJ12bot|ShapBot|SpiceHarvester|zedsearch-bot|Algolia Crawler)\b|\bPGB\/\d/i;
+
+// Baiduspider retries a 403 at once with this exact user agent, Chrome 48 on
+// Windows 10 (WOW64): a 2016 browser version that real visitors no longer use.
+const DISGUISED_CRAWLER_UA =
+  "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36";
 
 export function isCrawler(userAgent: string | null): boolean {
-  return userAgent != null && CRAWLER_UA.test(userAgent);
+  if (userAgent == null) return false;
+  return (
+    CRAWLER_UA.test(userAgent) || userAgent.trim() === DISGUISED_CRAWLER_UA
+  );
 }
 
 // Best guess at the calling tool from the User-Agent header, logged as

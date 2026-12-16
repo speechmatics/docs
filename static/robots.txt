@@ -12,10 +12,12 @@ User-agent: ClaudeBot
 User-agent: Claude-SearchBot
 User-agent: CCBot
 User-agent: Googlebot
+User-agent: GoogleOther
 User-agent: bingbot
 User-agent: PerplexityBot
 User-agent: Amazonbot
 User-agent: Applebot
+User-agent: MJ12bot
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /private/
 Disallow: /retrieve
