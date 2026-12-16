@@ -24,7 +24,7 @@ Speechmatics sends a notification to a web service that you control and specify 
 
 If you want to receive notifications from the Speechmatics SaaS, you need to enable access to (allowlist) the egress IP addresses for the relevant environments.
 
-Here is a list of the egress IP addresses for each environment:
+Here is a list of the egress IP addresses for each region:
 
 | Regions | IP Addresses |
 | ------- | ------------ |
