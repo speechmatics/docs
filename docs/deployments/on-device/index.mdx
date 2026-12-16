@@ -24,16 +24,16 @@ An on-device deployment has three parts, all available from the [portal](https:/
 
 The SDK bundles everything it needs to run the models, including ONNX Runtime. Your application sends audio in and receives transcripts through callbacks.
 
-{/* The portal and emails link to https://docs.speechmatics.com/deployments/on-device/#supported-platforms: do not change directory structure or this heading without checking. */}
+{/* The portal, emails and the SDK READMEs link to https://docs.speechmatics.com/deployments/on-device/#supported-platforms (the READMEs without the trailing slash): do not change directory structure or this heading without checking. */}
 ## Supported platforms
 
 The Speechmatics on-device SDK is available for the following platforms:
 
 | Platform | Architectures | Minimum OS | Hardware acceleration |
 |---|---|---|---|
-| Linux | x86_64, ARM64 | glibc 2.35 (Ubuntu 22.04, Debian 12) | None (CPU only) |
 | macOS | ARM64 (Apple silicon) | macOS 13 Ventura | CoreML, on macOS 15 Sequoia or later |
 | Windows | x86_64, ARM64 | Windows 11 | DirectML |
+| Linux (coming soon) | x86_64, ARM64 | glibc 2.35 (Ubuntu 22.04, Debian 12) | None (CPU only) |
 
 Intel-based Macs and Windows 10 are not supported. CUDA is not available.
 
