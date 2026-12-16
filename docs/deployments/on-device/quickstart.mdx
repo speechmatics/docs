@@ -7,6 +7,8 @@ description: Download the Speechmatics on-device SDK and transcribe your first a
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
+{/* The portal and emails link to https://docs.speechmatics.com/deployments/on-device/quickstart: do not change directory structure without checking. */}
+
 # Transcribe a file on device
 
 Download the Speechmatics on-device SDK and run its prebuilt reference app, `reference-managed`, to transcribe an audio file. You need [ffmpeg](https://ffmpeg.org/) to convert your audio.
@@ -95,6 +97,7 @@ The transcript prints to stdout as JSON. The language pack path must be absolute
 
 To use hardware acceleration, add `-c` for CoreML on macOS or `-d` for DirectML on Windows. For all options, see [Reference app options](/deployments/on-device/reference-app-options).
 
+{/* The portal and emails link to https://docs.speechmatics.com/deployments/on-device/quickstart#troubleshoot-the-reference-app: do not change directory structure or this heading without checking. */}
 ## Troubleshoot the reference app
 
 - **Transcription fails with a license error:** check that `SM_LICENSE_FILE` is the full path to your `license.json`, and that the license has not expired.
