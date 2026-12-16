@@ -19,7 +19,7 @@ Prior to using this feature, consider the following:
 - `sounds_like` is an optional setting recommended when the pronunciation is not obvious for the word or, it can be pronounced in multiple ways; it is valid just to provide the `content` value
 - `sounds_like` only works with the main script for that language
   - Japanese (ja) `sounds_like` only supports full width Hiragana or Katakana
-- We recommend specifying no more than 1000 words or phrases (per job) in your custom dictionary for best performance. SaaS on Cloud rejects jobs whose custom dictionary exceeds 20,000 items — see [Maximum number of custom dictionary items](#maximum-number-of-custom-dictionary-items)
+- We recommend specifying no more than 1000 words or phrases (per job) in your custom dictionary for best performance. For [Melia 1](/speech-to-text/models#melia-1) and [Oak 1](/speech-to-text/models#oak-1) the recommendation is no more than 5000. SaaS on Cloud rejects jobs whose custom dictionary exceeds 20,000 items — see [Maximum number of custom dictionary items](#maximum-number-of-custom-dictionary-items)
 
 ```json
 "transcription_config": {
