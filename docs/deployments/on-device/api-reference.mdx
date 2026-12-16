@@ -58,19 +58,23 @@ Sets how much the SDK logs, for all engines. Leave it at the default in producti
 ### sm_set_license_token
 
 ```c
-void sm_set_license_token(const char *token, size_t token_len);
+SMLicenseStatus sm_set_license_token(const char *token, size_t token_len);
 ```
 
-Sets the license token from the portal. Use this to embed the license in your application, typically obfuscated, rather than setting an environment variable on the end user's machine. See [Set the on-device SDK license](/deployments/on-device/license).
+Sets the license for the whole process from the license token you copy from the portal. Use this to embed the license in your application, typically obfuscated, rather than setting an environment variable on the end user's machine. See [Set the on-device SDK license](/deployments/on-device/license).
 
 | Parameter | Description |
 |---|---|
-| `token` | The license token. `NULL` clears the token, so later engines read the `LICENSE_TOKEN` environment variable, or `SM_LICENSE_FILE` if you have a license file. |
+| `token` | The license token. `NULL` sets the license from the `LICENSE_TOKEN` environment variable, or `SM_LICENSE_FILE` if you have a license file, as `sm_create_engine` would. |
 | `token_len` | Length of `token` in bytes. `0` is the same as `NULL`. |
 
-The token applies to every engine created after the call. Engines already created are unaffected. Call it once, before any `sm_create_engine`.
+Returns an [`SMLicenseStatus`](#smlicensestatus). The SDK checks the license when you call this function.
 
-**Thread safety:** not safe to call at the same time as `sm_create_engine`. Call it before starting any transcription threads.
+The license is set once per process and holds for every engine. After the first call, whether the license was valid or not, later calls change nothing and return `SMLicenseAlreadySet`. To use a different license, restart the process. If you never call this function, the first `sm_create_engine` sets the license from the environment variables, and any later call returns `SMLicenseAlreadySet`. So call it before any `sm_create_engine`.
+
+A valid license can still refuse a particular engine or job, for example after it expires or for a feature it doesn't cover. `sm_create_engine` and `sm_transcribe` check for this.
+
+**Thread safety:** safe to call from any thread, and at the same time as `sm_create_engine`. Whichever comes first sets the license.
 
 ### sm_set_custom_dictionary_cache
 
@@ -142,6 +146,8 @@ Creates an engine for a language pack and returns an opaque handle to it. An eng
 | `return_aggregate_results` | Ignored. The transcription mode decides whether `sm_transcribe` returns the complete transcript. See [`SMTranscriptionMode`](#smtranscriptionmode). |
 | `user_data` | Passed unchanged to `audio_fn`, `transcript_fn` and `progress_fn`. |
 
+`sm_create_engine` checks the license before it reads the language pack. If no license is set, or the license is invalid, expired or doesn't allow on-device use, engine creation fails and `sm_check_error` returns `SMEngineError` with a `detail` that starts `License check failed:`.
+
 After creating an engine, always call [`sm_check_error`](#sm_check_error) on it, and transcribe only if it returns `SMEngineOk`. Whether or not it succeeded, call [`sm_delete_engine`](#sm_delete_engine) when you're done with it.
 
 ### sm_check_error
@@ -150,7 +156,7 @@ After creating an engine, always call [`sm_check_error`](#sm_check_error) on it,
 SMEngineStatus sm_check_error(void *engine);
 ```
 
-Returns the engine's status as an [`SMEngineStatus`](#smenginestatus). If engine creation failed, for example because of a missing language pack or an unavailable GPU, the status is `SMEngineError` and `detail` says why.
+Returns the engine's status as an [`SMEngineStatus`](#smenginestatus). If engine creation failed, for example because of a missing language pack, an unavailable GPU or a license check failure, the status is `SMEngineError` and `detail` says why.
 
 The engine owns `detail`. Don't free it. It stays valid until you call `sm_delete_engine`.
 
@@ -174,7 +180,7 @@ Transcribes audio with an engine, blocking the calling thread until the transcri
 
 Audio must be raw 16 kHz, mono, signed 16-bit little-endian PCM.
 
-The SDK checks the license when the transcription starts and periodically while it runs. If the license is missing, invalid or expired, or doesn't allow the job's language or features, the status is `SMTranscriptionFailure` and `detail` says why.
+The SDK checks the license again when the transcription starts and periodically while it runs. If the license has expired, or doesn't cover a feature the job uses, the status is `SMTranscriptionFailure` and `detail` says why.
 
 Returns an [`SMTranscriptionResult`](#smtranscriptionresult). If the engine's transcription mode is `SMModeDefault`, `detail` holds the complete JSON transcript. With `SMModeStreaming`, `detail` is empty and results arrive only through `transcript_fn`. Call [`sm_delete_result`](#sm_delete_result) on the result when you're done with it.
 
@@ -329,6 +335,16 @@ struct SMEngineStatus {
 ```
 
 An engine's status, from [`sm_check_error`](#sm_check_error). `status` is `SMEngineOk`, the only success value, or `SMEngineError`. On error, `detail` says why. The engine owns `detail`.
+
+### SMLicenseStatus
+
+The result of [`sm_set_license_token`](#sm_set_license_token).
+
+| Value | Meaning |
+|---|---|
+| `SMLicenseOk` | The license is set and valid. The only success value. |
+| `SMLicenseAlreadySet` | The license was already set, by an earlier call or by `sm_create_engine`. Nothing changed. |
+| `SMLicenseNotValid` | The license is set but not valid. No engine can be created in this process. |
 
 ### SMLogSeverity
 

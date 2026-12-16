@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
   const std::string audio = argv[1];
   const std::string langpack = argv[2];
 
-  // Set the license before creating any engine. It applies to every engine created after this call.
+  // Set the license once, before creating any engine. It holds for every engine in the process.
   sm_set_license_token(kLicenseToken, std::strlen(kLicenseToken));
 
   // Run on the CPU with default settings

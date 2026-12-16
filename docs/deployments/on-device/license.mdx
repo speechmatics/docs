@@ -6,15 +6,17 @@ description: Embed your license in your application and set it for the Speechmat
 
 # Set the on-device SDK license
 
-The Speechmatics on-device SDK needs a license before it transcribes any audio. Download it from the [portal](https://portal.speechmatics.com/on-device).
+The Speechmatics on-device SDK needs a license before it can create an engine. Copy your license token from the [portal](https://portal.speechmatics.com/on-device).
 
-Validation works offline. Each engine takes the license when `sm_create_engine` creates it, from the first of these sources that is set:
+Validation works offline. The license is set once per process and holds for every engine. It comes from the first of these sources:
 
-1. The token your application passed to `sm_set_license_token()`.
+1. The token your application passes to `sm_set_license_token()`, if it calls it before the first `sm_create_engine`.
 2. The `LICENSE_TOKEN` environment variable.
 3. The `SM_LICENSE_FILE` environment variable, if you have a license file.
 
-The SDK checks the license when `sm_transcribe` starts, and periodically during transcription. If the license is missing, invalid or expired, or doesn't allow the job's language or features, `sm_transcribe` returns `SMTranscriptionFailure`, and the result's `detail` says why.
+Once set, the license can't be changed. To use a different license, restart the process.
+
+`sm_create_engine` checks the license before it loads the language pack. If no license is set, or it is invalid, expired or doesn't allow on-device use, engine creation fails: `sm_check_error` returns `SMEngineError` with a `detail` that starts `License check failed:`. The SDK checks again when `sm_transcribe` starts and periodically during transcription. If the license has expired or doesn't cover a feature the job uses, `sm_transcribe` returns `SMTranscriptionFailure`, and the result's `detail` says why.
 
 ## Pass the license with sm_set_license_token
 
@@ -31,20 +33,30 @@ static const char kLicenseToken[] = "<your-license-token>";
 
 int main() {
   // Set the license before any sm_create_engine call
-  sm_set_license_token(kLicenseToken, std::strlen(kLicenseToken));
+  if (sm_set_license_token(kLicenseToken, std::strlen(kLicenseToken)) != SMLicenseOk) {
+    return 1;  // the token is not valid, or a license was already set
+  }
   // ... create engines and transcribe ...
 }
 ```
 
 To make the token harder to extract from your binary, store it obfuscated and decode it just before the call.
 
-The token applies to every engine created after the call. Engines that already exist keep the license they were created with. Passing `NULL` or a length of `0` clears the token, so later engines read the environment variables instead.
+`sm_set_license_token()` returns an `SMLicenseStatus`:
 
-`sm_set_license_token()` isn't safe to call at the same time as `sm_create_engine`. Call it before your application starts any transcription threads.
+| Value | Meaning |
+|---|---|
+| `SMLicenseOk` | The license is set and valid. |
+| `SMLicenseNotValid` | The license is set but not valid. No engine can be created until you restart the process. |
+| `SMLicenseAlreadySet` | A license was already set, by an earlier call or by `sm_create_engine` from the environment. Nothing changed. |
+
+Passing `NULL` or a length of `0` sets the license from the environment variables, as `sm_create_engine` would.
+
+`sm_set_license_token()` is safe to call from any thread, including at the same time as `sm_create_engine`. Whichever comes first sets the license, so call it before your application creates any engine.
 
 ## Set the license with an environment variable
 
-For evaluation and for running the example apps, the SDK can also read the license from the environment. If your application hasn't set a token with `sm_set_license_token()`, `sm_create_engine` reads the token from the `LICENSE_TOKEN` environment variable.
+For evaluation and for running the example apps, the SDK can also read the license from the environment. If your application hasn't called `sm_set_license_token()`, the first `sm_create_engine` reads the token from the `LICENSE_TOKEN` environment variable.
 
 You may have a license file, `license.json`, instead of a token. If so, set `SM_LICENSE_FILE` to its path, and the SDK reads the token from the file. `LICENSE_TOKEN` takes precedence when both are set.
 
