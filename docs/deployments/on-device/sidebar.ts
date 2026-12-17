@@ -34,8 +34,12 @@ export default {
       label: "GPU",
       collapsible: true,
       collapsed: true,
-      link: { type: "doc", id: "deployments/on-device/gpu/index" },
       items: [
+        {
+          type: "doc",
+          label: "Overview",
+          id: "deployments/on-device/gpu/index",
+        },
         {
           type: "doc",
           label: "DirectML",
