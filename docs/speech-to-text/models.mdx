@@ -28,7 +28,7 @@ Speechmatics offers models in two groups. The Batch and Realtime APIs share a se
 | Language handling | [Selected language or pack](/speech-to-text/languages) ([auto-detect](/speech-to-text/batch/language-identification) available) | [Selected language or pack](/speech-to-text/languages) ([auto-detect](/speech-to-text/batch/language-identification) available) | [Automatic multilingual](#melia-1) | [Automatic multilingual](#oak-1) |
 | Diarization | Speaker and channel | Speaker and channel | Speaker and channel | Speaker and channel |
 | Language labeling | — | — | Per word | Per word |
-| Custom dictionary | ✅ | ✅ | Batch only | Batch only |
+| Custom dictionary | ✅ | ✅ | Batch. Realtime coming soon | Batch. Realtime coming soon |
 | Confidence scores | ✅ | ✅ | Not yet | Not yet |
 | Speaker identification | ✅ | ✅ | Not yet | Not yet |
 | Speech intelligence | ✅ | ✅ | Not yet | Not yet |
@@ -207,7 +207,7 @@ They do not yet support the following Realtime features, which are available wit
 - Automatic silence-based end of utterance detection. Both models reject `end_of_utterance_silence_trigger` in `conversation_config`.
 - Speaker identification
 - `max_delay` and `max_delay_mode` latency control.
-- Custom dictionary
+- Custom dictionary (coming soon)
 - Smart formatting entities (`enable_entities`) and punctuation overrides
 - Disfluency removal, profanity tagging, and audio filtering
 - Translation and audio events
