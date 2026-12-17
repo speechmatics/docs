@@ -3,20 +3,23 @@
  * openapi-specifications repo, merged with the hand-written parts in
  * spec/agent-stt.overlay.yaml.
  *
+ * It reads auto-generated-public/, the variant of the spec meant for the docs.
+ * Do not point it at auto-generated/.
+ *
  * The openapi-specifications repo is not a dependency of this repo, so this
  * script is run manually and its output committed — the same arrangement as
  * spec/realtime.yaml. Pass the source directory as the first argument, or set
  * AGENT_STT_SPEC_DIR, if the repo is not checked out alongside this one.
  *
  *   npm run build:agent-stt-spec
- *   npm run build:agent-stt-spec -- ../some/other/auto-generated
+ *   npm run build:agent-stt-spec -- ../some/other/auto-generated-public
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { Parser } from "@asyncapi/parser";
 import yaml from "yaml";
 
-const DEFAULT_SPEC_DIR = "../openapi-specifications/auto-generated";
+const DEFAULT_SPEC_DIR = "../openapi-specifications/auto-generated-public";
 const INPUT_FILE = "agent-transcription-websocket-v2-input.json";
 const OUTPUT_FILE = "agent-transcription-websocket-v2-output.json";
 const OVERLAY_PATH = "spec/agent-stt.overlay.yaml";
@@ -70,7 +73,7 @@ for (const [source, { definitions }] of [
   ["output", output],
 ] as const) {
   for (const [name, schema] of Object.entries(definitions)) {
-    const converted = rewriteRefs(schema) as JsonSchema;
+    const converted = stripValidatorKeys(rewriteRefs(schema)) as JsonSchema;
     const existing = schemas[name];
     if (existing && JSON.stringify(existing) !== JSON.stringify(converted)) {
       throw new Error(
@@ -142,7 +145,7 @@ const document = {
 #
 # Source: ${INPUT_FILE}
 #         ${OUTPUT_FILE}
-#         (openapi-specifications repo, auto-generated/)
+#         (openapi-specifications repo, auto-generated-public/)
 #
 # The channel's prose, servers, security, message summaries and the binary
 # AddAudio message come from ${OVERLAY_PATH}. Edit that file, then run \`npm run build:agent-stt-spec\`.
@@ -166,7 +169,7 @@ function readSource(path: string): SourceSpec {
     raw = readFileSync(path, "utf8");
   } catch {
     throw new Error(
-      `Could not read ${path}. Check out the openapi-specifications repo alongside this one, or pass its auto-generated directory as an argument.`,
+      `Could not read ${path}. Check out the openapi-specifications repo alongside this one, or pass its auto-generated-public directory as an argument.`,
     );
   }
 
@@ -356,6 +359,24 @@ function summaryFor(name: string): string {
     return "";
   }
   return summary;
+}
+
+/**
+ * Drops the `x-error-message` and `x-error-messages` keywords. They hold
+ * custom error text for the source repo's validators and have no meaning in
+ * the API reference.
+ */
+function stripValidatorKeys(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(stripValidatorKeys);
+  if (node === null || typeof node !== "object") return node;
+
+  return Object.fromEntries(
+    Object.entries(node)
+      .filter(
+        ([key]) => key !== "x-error-message" && key !== "x-error-messages",
+      )
+      .map(([key, value]) => [key, stripValidatorKeys(value)]),
+  );
 }
 
 /** Rewrites draft-07 `#/definitions/X` refs to their AsyncAPI location. */
