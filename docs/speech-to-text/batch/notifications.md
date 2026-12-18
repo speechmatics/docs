@@ -22,17 +22,15 @@ Speechmatics sends a notification to a web service that you control and specify 
 
 ## Egress IP allowlist for notifications
 
-If you want to receive notifications from the Speechmatics SaaS, you need to enable access to (allowlist) the egress IP addresses for the relevant environments.
+If you want to receive notifications from the Speechmatics SaaS, you need to enable access to (allowlist) the egress IP addresses for the relevant regions.
 
-Here is a list of the egress IP addresses for each environment:
+Here is a list of the egress IP addresses and ranges for each region:
 
-| Regions | IP Addresses                                                                 |
-| ------- | ---------------------------------------------------------------------------- |
-| EU1     | `40.74.41.91`, `52.236.157.154`, `40.74.37.0`, `20.73.209.153`, `20.73.142.44`|
-| EU2     | `20.105.89.153`, `20.105.89.173`, `20.105.89.184`, `20.105.89.98`, `20.105.88.228`|
-| US1     | `52.149.21.32`, `52.149.21.10`, `52.137.102.83`, `40.64.107.92`, `40.64.107.99`|
-| US2     | `52.146.58.224`, `52.146.58.159`, `52.146.59.242`, `52.146.59.213`, `52.146.58.64`|
-| AU1     | `20.248.249.20`, `20.248.249.47`, `20.248.249.181`, `20.248.249.119`, `20.248.249.164`|
+| Regions | IP Addresses |
+| ------- | ------------ |
+| EU      | `3.40.10.104/29`, `18.96.194.248/29`, `18.98.68.0/29`, `18.99.210.56/29`, `20.73.142.44/32`, `20.73.209.153/32`, `20.105.88.228/32`, `20.105.89.98/32`, `20.105.89.153/32`, `20.105.89.173/32`, `20.105.89.184/32`, `40.74.37.0/32`, `40.74.41.91/32`, `52.236.157.154/32` |
+| US      | `3.41.228.80/29`, `3.43.75.48/29`, `18.98.53.24/29`, `40.64.107.92/32`, `40.64.107.99/32`, `52.137.102.83/32`, `52.146.58.64/32`, `52.146.58.159/32`, `52.146.58.224/32`, `52.146.59.213/32`, `52.146.59.242/32`, `52.149.21.10/32`, `52.149.21.32/32` |
+| AU      | `18.98.206.104/29`, `20.248.249.20/32`, `20.248.249.47/32`, `20.248.249.119/32`, `20.248.249.164/32`, `20.248.249.181/32` |
 
 ## Notification call flow
 

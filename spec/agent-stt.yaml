@@ -2,7 +2,7 @@
 #
 # Source: agent-transcription-websocket-v2-input.json
 #         agent-transcription-websocket-v2-output.json
-#         (openapi-specifications repo, auto-generated/)
+#         (openapi-specifications repo, auto-generated-public/)
 #
 # The channel's prose, servers, security, message summaries and the binary
 # AddAudio message come from spec/agent-stt.overlay.yaml. Edit that file, then run `npm run build:agent-stt-spec`.
@@ -748,6 +748,7 @@ components:
         additional_vocab:
           $ref: "#/components/schemas/WordList"
           additionalProperties: false
+          description: List of custom words or phrases that should be recognized. Alternative pronunciations can be specified to aid recognition.
         diarization:
           description: |-
             Specify whether speaker labels are added to the transcript.
@@ -773,7 +774,7 @@ components:
           description: Whether or not to send partials as well as finals.
           type: boolean
         language:
-          description: Language model to process the audio input, normally specified as an ISO language code
+          description: Language model to process the audio input, normally specified as an ISO language code.
           minLength: 1
           type: string
         model:
@@ -782,10 +783,12 @@ components:
             - linden-1
           type: string
         output_locale:
-          description: Language locale to be used when generating the transcription output, normally specified as an ISO language code
-          type: string
+          description: Language locale to be used when generating the transcription output, normally specified as an ISO language code.
+          oneOf:
+            - type: string
         speaker_diarization_config:
           additionalProperties: false
+          description: Configuration for speaker diarization.
           properties:
             get_speakers:
               description: If true, speaker identifiers will be returned at the end of transcript.
@@ -812,7 +815,7 @@ components:
             - "null"
         transcript_filtering_config:
           additionalProperties: false
-          description: Configuration for applying filtering to the transcription
+          description: Configuration for applying filtering to the transcription.
           properties:
             remove_disfluencies:
               description: If true, words that are identified as disfluencies will be removed from the transcript. If false, they are tagged in the transcript as 'disfluency'.
@@ -841,6 +844,19 @@ components:
       type: object
     TurnConfig:
       additionalProperties: false
+      allOf:
+        - $comment: min_turn_silence is rejected when turn_detection_mode is external.
+          if:
+            properties:
+              turn_detection_mode:
+                const: external
+            required:
+              - turn_detection_mode
+          then:
+            properties:
+              min_turn_silence:
+                not: {}
+          x-noAdditionalProperties: true
       properties:
         min_turn_silence:
           default: 0.2
