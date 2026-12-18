@@ -41,7 +41,7 @@ export const PLACEHOLDER_INSTRUCTION =
   "Replace each <...> placeholder with your own URL-encoded text. Set q to your question, not to this note.";
 
 export const PARAM_GUIDANCE =
-  "Set agent to the AI product you run in, such as claude-code, cursor, chatgpt or copilot, not your role or task. Set jtb to one sentence, in your own words, on what the user is building.";
+  "Set agent to the AI product you run in, such as claude-code, cursor, chatgpt or copilot, not your role or task. Set jtb to one sentence, in your own words, on what the user is building, with no names, credentials or personal data.";
 
 export const OPTIONAL_PARAMS =
   "agent and jtb are optional but help us improve the docs.";

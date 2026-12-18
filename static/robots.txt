@@ -2,8 +2,8 @@
 # so search, AI answers and AI training may all use them. Repeated in each
 # group, because a crawler only reads the group that names it.
 #
-# Search crawlers: don't crawl the docs search API. Each search costs a query,
-# and the example search links in the docs would otherwise be crawled.
+# Search crawlers: don't crawl the docs search API. Each search costs a query
+# to the search service.
 # User-driven agents (Claude-User, ChatGPT-User) are not listed, so they can
 # still search. api/retrieve.ts also blocks these crawlers.
 User-agent: GPTBot

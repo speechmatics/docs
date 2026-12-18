@@ -19,11 +19,33 @@
       ]
     },
     {
-      "source": "/((?!assets/|img/|js/).*)",
+      "source": "/((?!.*\\.[a-zA-Z0-9]+$).*)",
       "headers": [
         {
           "key": "Vary",
           "value": "Accept"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.md",
+      "headers": [
+        {
+          "key": "Vary",
+          "value": "Accept"
+        }
+      ]
+    },
+    {
+      "source": "/openapi/(.*)\\.yaml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/yaml; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
         }
       ]
     },

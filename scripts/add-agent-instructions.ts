@@ -6,7 +6,8 @@
 //   - adds `agent:` YAML front matter (Cloudflare "Search for Agents"
 //     convention) pointing at /.well-known/search, and
 //   - adds a short note under the title on how to search the docs.
-// - Writes /.well-known/api-catalog (RFC 9727) from src/api-catalog.ts. The
+// - Writes /.well-known/api-catalog (RFC 9727) from src/api-catalog.ts, and
+//   copies the generated OpenAPI specs it links to into /openapi/. The
 //   llms.txt section links the published API specs and the catalog.
 // - Writes the MCP server card, Agent Skills index and skill, and AI Catalog
 //   from src/well-known.ts.
@@ -16,7 +17,13 @@
 //   tsx scripts/add-agent-instructions.ts [buildDir]
 
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import {
+  copyFile,
+  mkdir,
+  readFile,
+  readdir,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import {
   AGENT_META,
@@ -32,6 +39,7 @@ import {
   API_CATALOG_PATH,
   API_CATALOG_URL,
   apiCatalog,
+  specFiles,
   specList,
 } from "../src/api-catalog";
 import {
@@ -63,7 +71,7 @@ The same search is also served at \`${WELL_KNOWN_SEARCH_TEMPLATE}\`, which retur
 
 MCP server for coding tools (Claude Code, Codex, Cursor, VS Code): ${MCP_SERVER_URL}. Setup: ${AI_TOOLS_URL}.md
 
-API specs (Swagger 2.0, YAML):
+API specs (OpenAPI 3, YAML):
 
 ${specList()}
 
@@ -161,13 +169,22 @@ async function main() {
     await writeFile(file, content);
   }
 
+  // The API specs the catalog and llms.txt link to. A missing source fails
+  // the build rather than publishing a link that returns 404.
+  const specs = specFiles();
+  for (const [urlPath, source] of specs) {
+    const file = path.join(buildDir, ...urlPath.split("/"));
+    await mkdir(path.dirname(file), { recursive: true });
+    await copyFile(source, file);
+  }
+
   const pages = await findMarkdownFiles(buildDir);
   let updated = 0;
   for (const file of pages) {
     if (await update(file, annotatePage)) updated++;
   }
   console.log(
-    `[agent-instructions] llms.txt section and ${wellKnown.length} /.well-known files added; ${updated}/${pages.length} Markdown pages noted`,
+    `[agent-instructions] llms.txt section, ${wellKnown.length} /.well-known files and ${specs.length} API specs added; ${updated}/${pages.length} Markdown pages noted`,
   );
 }
 

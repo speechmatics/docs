@@ -3,7 +3,9 @@
 // No network requests: llms.txt is mocked.
 
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import yaml from "yaml";
 import {
   type Deps,
   handleNotFound,
@@ -12,8 +14,17 @@ import {
   resetCache,
   suggest,
 } from "../api/not-found";
-import middleware, { markdownPath, wantsMarkdown } from "../middleware";
-import { APIS, API_CATALOG_URL, apiCatalog } from "../src/api-catalog";
+import middleware, {
+  acceptQuality,
+  markdownPath,
+  wantsMarkdown,
+} from "../middleware";
+import {
+  APIS,
+  API_CATALOG_URL,
+  apiCatalog,
+  specFiles,
+} from "../src/api-catalog";
 import {
   SKILL_NAME,
   aiCatalog,
@@ -218,6 +229,29 @@ test("wantsMarkdown only matches an Accept header that names text/markdown", () 
   assert.equal(wantsMarkdown(null), false);
 });
 
+test("wantsMarkdown respects q-values", () => {
+  // Agents that list both types without weights get Markdown.
+  assert.equal(wantsMarkdown("text/markdown, text/html, */*"), true);
+  assert.equal(wantsMarkdown("text/plain, text/markdown"), true);
+  // Markdown rejected or ranked below HTML: HTML.
+  assert.equal(wantsMarkdown("text/html, text/markdown;q=0"), false);
+  assert.equal(wantsMarkdown("text/html;q=1, text/markdown;q=0.1"), false);
+  assert.equal(wantsMarkdown("text/markdown;q=0.5, */*"), false);
+  assert.equal(wantsMarkdown("text/markdown;q=0.5, text/*;q=0.4"), true);
+});
+
+test("acceptQuality uses the most specific matching range", () => {
+  assert.equal(acceptQuality("text/*;q=0.5, */*;q=0.1", "text/html"), 0.5);
+  assert.equal(acceptQuality("text/html;q=0.2, text/*", "text/html"), 0.2);
+  assert.equal(acceptQuality("*/*;q=0.8", "text/html"), 0.8);
+  assert.equal(acceptQuality("*/*", "text/markdown", true), 0);
+  assert.equal(acceptQuality("application/json", "text/html"), 0);
+  assert.equal(
+    acceptQuality("text/markdown;charset=utf-8;q=0.7", "text/markdown"),
+    0.7,
+  );
+});
+
 test("middleware rewrites Markdown requests in place, leaves browsers alone", () => {
   const md = (path: string) =>
     middleware(
@@ -254,6 +288,13 @@ test("middleware rewrites Markdown requests in place, leaves browsers alone", ()
     }),
   );
   assert.equal(browser, undefined);
+
+  const rejects = middleware(
+    new Request("https://docs.speechmatics.com/", {
+      headers: { accept: "text/html, text/markdown;q=0" },
+    }),
+  );
+  assert.equal(rejects, undefined);
 });
 
 test("apiCatalog is an RFC 9727 link set", () => {
@@ -268,7 +309,7 @@ test("apiCatalog is an RFC 9727 link set", () => {
   const batch = catalog.linkset.find((e) => String(e.anchor).includes("asr"));
   assert.deepEqual(batch?.["service-desc"], [
     {
-      href: "https://docs.speechmatics.com/batch.yaml",
+      href: "https://docs.speechmatics.com/openapi/batch.yaml",
       type: "application/yaml",
     },
   ]);
@@ -278,9 +319,42 @@ test("apiCatalog is an RFC 9727 link set", () => {
 });
 
 test("llms.txt section links the API specs and the catalog", () => {
-  assert.ok(llmsSection.includes("https://docs.speechmatics.com/batch.yaml"));
-  assert.ok(llmsSection.includes("https://docs.speechmatics.com/mp-api.yaml"));
+  assert.ok(
+    llmsSection.includes("https://docs.speechmatics.com/openapi/batch.yaml"),
+  );
+  assert.ok(
+    llmsSection.includes(
+      "https://docs.speechmatics.com/openapi/management.yaml",
+    ),
+  );
+  assert.ok(llmsSection.includes("OpenAPI 3"));
   assert.ok(llmsSection.includes(API_CATALOG_URL));
+});
+
+test("every advertised spec is built and published", () => {
+  const files = specFiles();
+  assert.equal(files.length, 2);
+  const buildIr = JSON.parse(readFileSync("package.json", "utf8")).scripts[
+    "build:speculoos-ir"
+  ] as string;
+  for (const [urlPath, source] of files) {
+    assert.match(urlPath, /^\/openapi\/[a-z-]+\.yaml$/);
+    // The build writes the source before add-agent-instructions copies it.
+    assert.ok(buildIr.includes(source), `${source} is not built`);
+  }
+});
+
+test("generated specs are OpenAPI 3 with the catalog's server URL", (t) => {
+  const files = specFiles();
+  if (!files.every(([, source]) => existsSync(source))) {
+    t.skip("run npm run build:speculoos-ir first");
+    return;
+  }
+  for (const api of APIS.filter((a) => a.spec)) {
+    const spec = yaml.parse(readFileSync(api.spec?.source ?? "", "utf8"));
+    assert.match(String(spec.openapi), /^3\./, api.name);
+    assert.equal(spec.servers?.[0]?.url, api.anchor, api.name);
+  }
 });
 
 test("MCP server card has the SEP-2127 required fields", () => {
