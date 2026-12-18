@@ -323,6 +323,41 @@ test("markdownSourceUrl and chooseFormat", () => {
   );
   assert.equal(chooseFormat(p(""), "*/*", "well-known"), "markdown");
   assert.equal(chooseFormat(p(""), "application/json", "well-known"), "json");
+
+  // q-values: text/markdown;q=0 is not a request for Markdown.
+  const pick = (accept: string, endpoint: "retrieve" | "well-known") =>
+    chooseFormat(p(""), accept, endpoint);
+  assert.equal(pick("text/markdown", "retrieve"), "markdown");
+  assert.equal(pick("application/json, text/markdown", "retrieve"), "markdown");
+  assert.equal(pick("application/json, text/markdown;q=0", "retrieve"), "json");
+  assert.equal(
+    pick("text/markdown;q=0.5, application/json", "retrieve"),
+    "json",
+  );
+  assert.equal(pick("application/json;q=0", "well-known"), "markdown");
+});
+
+test("Accept: text/markdown;q=0 gets JSON, and Markdown is labelled by q", async () => {
+  const { deps } = setup(ok);
+  const json = await handleRetrieve(
+    req("?q=diarization", { accept: "application/json, text/markdown;q=0" }),
+    deps,
+  );
+  assert.match(json.headers.get("content-type") ?? "", /^application\/json/);
+  const plain = await handleRetrieve(
+    req("?q=diarization&format=md", { accept: "*/*, text/markdown;q=0" }),
+    deps,
+  );
+  assert.equal(plain.headers.get("content-type"), "text/plain; charset=utf-8");
+});
+
+test("agent_from_ua uses the truncated User-Agent", async () => {
+  const { logs, deps } = setup(ok);
+  const huge = `${"Claude/1 ".repeat(5000)}Electron/1`;
+  await handleRetrieve(req("?q=diarization", { "user-agent": huge }), deps);
+  // Electron/ is past the 256-character limit, so it isn't seen.
+  assert.equal(logs[0].agent_from_ua, null);
+  assert.ok(String(logs[0].user_agent).length <= 256);
 });
 
 test("known crawlers get a 403 without a Kapa query, and are logged", async () => {

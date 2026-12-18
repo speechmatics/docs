@@ -14,11 +14,8 @@ import {
   resetCache,
   suggest,
 } from "../api/not-found";
-import middleware, {
-  acceptQuality,
-  markdownPath,
-  wantsMarkdown,
-} from "../middleware";
+import middleware, { markdownPath, wantsMarkdown } from "../middleware";
+import { acceptQuality } from "../src/accept";
 import {
   APIS,
   API_CATALOG_URL,
@@ -35,6 +32,7 @@ import {
 import {
   PAGE_NOTE_START,
   annotatePage,
+  frontMatter,
   llmsSection,
   sha256Digest,
 } from "./add-agent-instructions";
@@ -331,16 +329,38 @@ test("llms.txt section links the API specs and the catalog", () => {
   assert.ok(llmsSection.includes(API_CATALOG_URL));
 });
 
-test("every advertised spec is built and published", () => {
-  const files = specFiles();
-  assert.equal(files.length, 2);
+test("every advertised spec is written by the build", () => {
+  // The build step and output path that write each published spec. If one
+  // moves, update this table and APIS in src/api-catalog.ts together.
+  const writers: Record<
+    string,
+    { command: string; script: string; out: string }
+  > = {
+    "src/generated/batch.openapi.yaml": {
+      command: "tsx scripts/generate-openapi.ts batch ",
+      script: "scripts/generate-openapi.ts",
+      out: "const OUT = `src/generated/${NAME}.openapi.yaml`;",
+    },
+    "src/generated/mp.openapi.yaml": {
+      command: "tsx scripts/generate-mp-openapi.ts",
+      script: "scripts/generate-mp-openapi.ts",
+      out: 'const OUT = "src/generated/mp.openapi.yaml";',
+    },
+  };
   const buildIr = JSON.parse(readFileSync("package.json", "utf8")).scripts[
     "build:speculoos-ir"
   ] as string;
+  const files = specFiles();
+  assert.equal(files.length, 2);
   for (const [urlPath, source] of files) {
     assert.match(urlPath, /^\/openapi\/[a-z-]+\.yaml$/);
-    // The build writes the source before add-agent-instructions copies it.
-    assert.ok(buildIr.includes(source), `${source} is not built`);
+    const writer = writers[source];
+    assert.ok(writer, `nothing known writes ${source}`);
+    assert.ok(buildIr.includes(writer.command), `${writer.command} not run`);
+    assert.ok(
+      readFileSync(writer.script, "utf8").includes(writer.out),
+      `${writer.script} no longer writes ${source}`,
+    );
   }
 });
 
@@ -417,6 +437,10 @@ test("llms.txt section asks for agent and jtb and has no search links", () => {
     ),
   );
   assert.match(llmsSection, /Set jtb to one sentence/);
+  // Every place that asks for jtb also asks agents to leave out personal data.
+  for (const text of [llmsSection, skillMarkdown, frontMatter]) {
+    assert.match(text, /no names, credentials or personal data/);
+  }
   assert.doesNotMatch(llmsSection, /retrieve\?q=[^<]/);
   assert.match(skillMarkdown, /&agent=<AI tool you run in>&jtb=</);
 });

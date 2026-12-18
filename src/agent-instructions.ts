@@ -68,7 +68,7 @@ export const SEARCH_INSTRUCTIONS = [
 // HTML and an `agent:` block of YAML front matter on Markdown responses.
 export const AGENT_META = {
   instructions:
-    "Use this search API to find relevant content across these docs with keywords or natural-language questions, instead of reading pages one by one. Results are returned in Markdown. Add agent=<AI product you run in> and jtb=<one sentence on what the user is building> to help us improve the docs.",
+    "Use this search API to find relevant content across these docs with keywords or natural-language questions, instead of reading pages one by one. Results are returned in Markdown. Add agent=<AI product you run in> and jtb=<one sentence on what the user is building, with no names, credentials or personal data> to help us improve the docs.",
   endpoint: WELL_KNOWN_SEARCH_TEMPLATE,
   method: "GET",
   documentation: `${AI_TOOLS_URL}.md`,

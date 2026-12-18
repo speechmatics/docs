@@ -24,6 +24,8 @@
 //
 // One JSON log line per request (see LogEntry). No IP addresses or keys.
 
+import { acceptQuality, namesMarkdown } from "../src/accept";
+
 export const UPSTREAM_URL = "https://speechmatics.kapa-retrieval.workers.dev/";
 export const SITE_ORIGIN = "https://docs.speechmatics.com";
 
@@ -179,18 +181,23 @@ export function chooseFormat(
   const format = params.get("format")?.trim().toLowerCase();
   if (format === "json") return "json";
   if (format === "md" || format === "markdown") return "markdown";
-  const a = accept.toLowerCase();
-  if (a.includes("text/markdown")) return "markdown";
-  if (endpoint === "well-known" && !a.includes("application/json")) {
+  // Markdown when the client names it at least as highly as JSON. The
+  // well-known endpoint defaults to Markdown unless JSON is named.
+  const markdown = acceptQuality(accept, "text/markdown", true);
+  if (markdown > 0 && markdown >= acceptQuality(accept, "application/json")) {
+    return "markdown";
+  }
+  if (
+    endpoint === "well-known" &&
+    acceptQuality(accept, "application/json", true) === 0
+  ) {
     return "markdown";
   }
   return "json";
 }
 
 function markdownHeaders(accept: string) {
-  const type = accept.toLowerCase().includes("text/markdown")
-    ? "text/markdown"
-    : "text/plain";
+  const type = namesMarkdown(accept) ? "text/markdown" : "text/plain";
   return { "Content-Type": `${type}; charset=utf-8`, ...CORS_HEADERS };
 }
 
@@ -309,6 +316,10 @@ export async function handleRetrieve(
     }
   }
 
+  const userAgent = sanitize(
+    request.headers.get("user-agent"),
+    MAX_USER_AGENT_LENGTH,
+  );
   const entry: LogEntry = {
     event: "retrieve",
     timestamp: new Date(started).toISOString(),
@@ -318,11 +329,10 @@ export async function handleRetrieve(
     src: sanitize(params.get("src"), MAX_SRC_LENGTH),
     agent: sanitize(params.get("agent"), MAX_AGENT_LENGTH),
     jtb: sanitize(params.get("jtb"), MAX_JTB_LENGTH),
-    agent_from_ua: agentFromUserAgent(request.headers.get("user-agent")),
-    user_agent: sanitize(
-      request.headers.get("user-agent"),
-      MAX_USER_AGENT_LENGTH,
-    ),
+    // Guessed from the truncated header, so a huge User-Agent can't make the
+    // patterns slow.
+    agent_from_ua: agentFromUserAgent(userAgent),
+    user_agent: userAgent,
     status,
     result_count: resultCount,
     duration_ms: deps.now() - started,

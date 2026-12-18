@@ -21,6 +21,10 @@ const config: Config = {
 
   // Structured data for search engines and AI tools. Organization details
   // (address, contact) are owned by marketing and deliberately left out.
+  // The SearchAction is the site search for people: /search runs Algolia in
+  // the browser, so it shows no results without JavaScript. Agents are sent to
+  // /retrieve and /.well-known/search instead (src/agent-instructions.ts),
+  // which robots.txt keeps search crawlers away from.
   headTags: [
     {
       tagName: "script",
