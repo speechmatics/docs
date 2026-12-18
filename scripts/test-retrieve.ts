@@ -9,6 +9,7 @@ import {
   MAX_AGENT_LENGTH,
   MAX_JTB_LENGTH,
   UPSTREAM_URL,
+  agentFromUserAgent,
   chooseFormat,
   handleRetrieve,
   isCrawler,
@@ -86,6 +87,7 @@ test("q + agent + jtb: 200, agent and jtb are logged but not forwarded", async (
 
   assert.deepEqual(Object.keys(logs[0]).sort(), [
     "agent",
+    "agent_from_ua",
     "duration_ms",
     "endpoint",
     "event",
@@ -224,7 +226,7 @@ test("Accept: text/markdown returns Markdown as text/markdown", async () => {
   assert.equal(res.headers.get("content-type"), "text/markdown; charset=utf-8");
   assert.equal(res.headers.get("vary"), "Accept");
   const body = await res.text();
-  assert.match(body, /^# Search results for "diarization"/);
+  assert.match(body, /^# Search results for: diarization\n/);
   assert.match(body, /## Result 1/);
   assert.ok(
     body.includes(
@@ -321,6 +323,41 @@ test("markdownSourceUrl and chooseFormat", () => {
   );
   assert.equal(chooseFormat(p(""), "*/*", "well-known"), "markdown");
   assert.equal(chooseFormat(p(""), "application/json", "well-known"), "json");
+
+  // q-values: text/markdown;q=0 is not a request for Markdown.
+  const pick = (accept: string, endpoint: "retrieve" | "well-known") =>
+    chooseFormat(p(""), accept, endpoint);
+  assert.equal(pick("text/markdown", "retrieve"), "markdown");
+  assert.equal(pick("application/json, text/markdown", "retrieve"), "markdown");
+  assert.equal(pick("application/json, text/markdown;q=0", "retrieve"), "json");
+  assert.equal(
+    pick("text/markdown;q=0.5, application/json", "retrieve"),
+    "json",
+  );
+  assert.equal(pick("application/json;q=0", "well-known"), "markdown");
+});
+
+test("Accept: text/markdown;q=0 gets JSON, and Markdown is labelled by q", async () => {
+  const { deps } = setup(ok);
+  const json = await handleRetrieve(
+    req("?q=diarization", { accept: "application/json, text/markdown;q=0" }),
+    deps,
+  );
+  assert.match(json.headers.get("content-type") ?? "", /^application\/json/);
+  const plain = await handleRetrieve(
+    req("?q=diarization&format=md", { accept: "*/*, text/markdown;q=0" }),
+    deps,
+  );
+  assert.equal(plain.headers.get("content-type"), "text/plain; charset=utf-8");
+});
+
+test("agent_from_ua uses the truncated User-Agent", async () => {
+  const { logs, deps } = setup(ok);
+  const huge = `${"Claude/1 ".repeat(5000)}Electron/1`;
+  await handleRetrieve(req("?q=diarization", { "user-agent": huge }), deps);
+  // Electron/ is past the 256-character limit, so it isn't seen.
+  assert.equal(logs[0].agent_from_ua, null);
+  assert.ok(String(logs[0].user_agent).length <= 256);
 });
 
 test("known crawlers get a 403 without a Kapa query, and are logged", async () => {
@@ -363,4 +400,66 @@ test("user-driven agents are not treated as crawlers", () => {
     assert.equal(isCrawler(ua), true, ua);
   }
   assert.equal(isCrawler(null), false);
+});
+
+test("agent_from_ua: the tool is guessed from the User-Agent and logged", async () => {
+  const cases: [string, string | null][] = [
+    [
+      "Claude-User (claude-code/2.1.346; +https://support.anthropic.com/)",
+      "claude-code",
+    ],
+    ["Claude-User (+https://support.anthropic.com/)", "claude"],
+    [
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/19.9903.1 Chrome/156.0.8078.129 Electron/45.7.0 Safari/537.36 MSIX",
+      "claude-desktop",
+    ],
+    [
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
+      "chatgpt",
+    ],
+    [
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OpenCode-User/1.0; +https://opencode.ai",
+      "opencode",
+    ],
+    ["curl/8.7.1", "curl"],
+    ["python-requests/2.34.2", "python"],
+    [
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_2) Chrome/122.0.0.0 Safari/537.36",
+      null,
+    ],
+  ];
+  for (const [ua, expected] of cases) {
+    assert.equal(agentFromUserAgent(ua), expected, ua);
+  }
+  assert.equal(agentFromUserAgent(null), null);
+
+  const { logs, deps } = setup(ok);
+  await handleRetrieve(
+    req("?q=diarization", { "user-agent": "curl/8.7.1" }),
+    deps,
+  );
+  assert.equal(logs[0].agent, null);
+  assert.equal(logs[0].agent_from_ua, "curl");
+});
+
+test("crawlers seen in the logs are blocked; scanners and browsers are not", () => {
+  for (const ua of [
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ShapBot/0.1.0",
+    "Mozilla/5.0 (compatible; SpiceHarvester/1.0; research; contact: searchbot@faustian.trade)",
+    "Mozilla/5.0 (compatible; GoogleOther)",
+    "Mozilla/5.0 (compatible; MJ12bot/v1.4.8; http://mj12bot.com/)",
+    "Mozilla/5.0 (compatible; zedsearch-bot/1.0)",
+    "Algolia Crawler/1.0",
+    "PGB/1.0 (+https://pargion.com)",
+    "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36",
+  ]) {
+    assert.equal(isCrawler(ua), true, ua);
+  }
+  for (const ua of [
+    "OraBot/1.0 (+https://ora.ai/bot)",
+    "Mozilla/5.0 (compatible; AgentReadinessScanner/1.0; +https://isitagentready.com)",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+  ]) {
+    assert.equal(isCrawler(ua), false, ua);
+  }
 });

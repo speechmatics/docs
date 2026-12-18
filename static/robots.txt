@@ -1,5 +1,9 @@
-# Search crawlers: don't crawl the docs search API. Each search costs a query,
-# and the example search links in the docs would otherwise be crawled.
+# Content-Signal (https://contentsignals.org): these are public developer docs,
+# so search, AI answers and AI training may all use them. Repeated in each
+# group, because a crawler only reads the group that names it.
+#
+# Search crawlers: don't crawl the docs search API. Each search costs a query
+# to the search service.
 # User-driven agents (Claude-User, ChatGPT-User) are not listed, so they can
 # still search. api/retrieve.ts also blocks these crawlers.
 User-agent: GPTBot
@@ -8,13 +12,17 @@ User-agent: ClaudeBot
 User-agent: Claude-SearchBot
 User-agent: CCBot
 User-agent: Googlebot
+User-agent: GoogleOther
 User-agent: bingbot
 User-agent: PerplexityBot
 User-agent: Amazonbot
 User-agent: Applebot
+User-agent: MJ12bot
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /private/
 Disallow: /retrieve
 Disallow: /.well-known/search
 
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /private/

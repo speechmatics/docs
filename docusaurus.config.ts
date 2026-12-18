@@ -19,6 +19,32 @@ const config: Config = {
     mixpanelToken: process.env.MIXPANEL_PROJECT_TOKEN,
   },
 
+  // Structured data for search engines and AI tools. Organization details
+  // (address, contact) are owned by marketing and deliberately left out.
+  // The SearchAction is the site search for people: /search runs Algolia in
+  // the browser, so it shows no results without JavaScript. Agents are sent to
+  // /retrieve and /.well-known/search instead (src/agent-instructions.ts),
+  // which robots.txt keeps search crawlers away from.
+  headTags: [
+    {
+      tagName: "script",
+      attributes: { type: "application/ld+json" },
+      innerHTML: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "Speechmatics Docs",
+        description: "Developer documentation for Speechmatics APIs",
+        url: "https://docs.speechmatics.com/",
+        inLanguage: "en",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: "https://docs.speechmatics.com/search?q={search_term_string}",
+          "query-input": "required name=search_term_string",
+        },
+      }),
+    },
+  ],
+
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
   future: {
     v4: true, // Improve compatibility with the upcoming Docusaurus v4
@@ -96,6 +122,7 @@ const config: Config = {
         name: "google-site-verification",
         content: "390K2pB65NQn403x6szq15pB6YupauKoICoZstsRNzQ",
       },
+      { property: "og:type", content: "website" },
     ],
     navbar: {
       logo: {

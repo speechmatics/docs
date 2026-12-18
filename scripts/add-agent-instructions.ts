@@ -5,111 +5,84 @@
 // - On every generated Markdown page:
 //   - adds `agent:` YAML front matter (Cloudflare "Search for Agents"
 //     convention) pointing at /.well-known/search, and
-//   - adds a short note under the title with ready-to-open example searches
-//     built from the page title and headings.
+//   - adds a short note under the title on how to search the docs.
+// - Writes /.well-known/api-catalog (RFC 9727) from src/api-catalog.ts, and
+//   copies the generated OpenAPI specs it links to into /openapi/. The
+//   llms.txt section links the published API specs and the catalog.
+// - Writes the MCP server card, Agent Skills index and skill, and AI Catalog
+//   from src/well-known.ts.
 //
 // The llms-txt plugin has no option for custom content at the top of its
 // output, so this runs after `docusaurus build`. Usage:
 //   tsx scripts/add-agent-instructions.ts [buildDir]
 
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import {
+  copyFile,
+  mkdir,
+  readFile,
+  readdir,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import {
   AGENT_META,
   AI_TOOLS_URL,
   LLMS_TXT_URL,
   MCP_SERVER_URL,
-  OPTIONAL_ATTRIBUTION,
-  SEARCH_DETAILS,
-  SEARCH_SUMMARY,
-  SEARCH_TEMPLATE,
+  RETRIEVE_URL,
+  SEARCH_INSTRUCTIONS,
   SEARCH_TIP,
   WELL_KNOWN_SEARCH_TEMPLATE,
-  searchLink,
 } from "../src/agent-instructions";
+import {
+  API_CATALOG_PATH,
+  API_CATALOG_URL,
+  apiCatalog,
+  specFiles,
+  specList,
+} from "../src/api-catalog";
+import {
+  AI_CATALOG_PATH,
+  MCP_SERVER_CARD_PATH,
+  SKILLS_INDEX_PATH,
+  SKILL_PATH,
+  aiCatalog,
+  mcpServerCard,
+  skillMarkdown,
+  skillsIndex,
+} from "../src/well-known";
+
+const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+
+// Agent Skills digest format: sha256 of the file's bytes, as hex.
+export function sha256Digest(content: string): string {
+  return `sha256:${createHash("sha256").update(content, "utf8").digest("hex")}`;
+}
 
 export const LLMS_HEADING = "## Search these docs";
 export const llmsSection = `${LLMS_HEADING}
 
-\`GET ${SEARCH_TEMPLATE}\` ${SEARCH_SUMMARY} ${SEARCH_DETAILS} ${SEARCH_TIP}
+\`GET ${RETRIEVE_URL}\`
 
-Examples:
-
-- ${searchLink("How do I enable speaker diarization in realtime transcription?", "llms")}
-- ${searchLink("Which languages does Melia 1 support?", "llms")}
-- ${searchLink("Batch transcription quickstart in Python", "llms")}
-
-${OPTIONAL_ATTRIBUTION}
+${SEARCH_INSTRUCTIONS} ${SEARCH_TIP}
 
 The same search is also served at \`${WELL_KNOWN_SEARCH_TEMPLATE}\`, which returns Markdown.
 
 MCP server for coding tools (Claude Code, Codex, Cursor, VS Code): ${MCP_SERVER_URL}. Setup: ${AI_TOOLS_URL}.md
 
-`;
+API specs (OpenAPI 3, YAML):
 
-export const PAGE_NOTE_START = "> Search these docs:";
+${specList()}
 
-// Headings that make poor search queries on their own.
-const GENERIC_HEADINGS = new Set([
-  "overview",
-  "introduction",
-  "example",
-  "examples",
-  "next steps",
-  "prerequisites",
-  "summary",
-  "see also",
-  "related",
-  "resources",
-  "faq",
-  "faqs",
-  "notes",
-  "note",
-]);
-
-// Docusaurus headings in the generated Markdown end with an anchor link:
-// `## Agent STT models[\u200b](#agent-stt-models "Direct link to Agent STT models")`
-export function cleanHeading(raw: string): string {
-  return raw
-    .replace(/^#+\s*/, "")
-    .replace(/\[\u200b?\]\(#[^)]*\)\s*$/u, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[`*_]/g, "")
-    .replace(/\u200b/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-// Up to three example searches for a page: its title, then "title: heading"
-// for the first two specific H2 headings.
-export function exampleQueries(content: string): string[] {
-  const lines = content.split("\n");
-  const title = cleanHeading(lines.find((l) => l.startsWith("# ")) ?? "");
-  if (!title) return [];
-
-  const queries = [title];
-  for (const line of lines) {
-    if (queries.length >= 3) break;
-    if (!line.startsWith("## ")) continue;
-    const heading = cleanHeading(line);
-    if (!heading || GENERIC_HEADINGS.has(heading.toLowerCase())) continue;
-    const query = heading.toLowerCase().includes(title.toLowerCase())
-      ? heading
-      : `${title}: ${heading}`;
-    if (!queries.includes(query)) queries.push(query);
-  }
-  return queries;
-}
-
-export function pageNote(content: string): string {
-  const examples = exampleQueries(content)
-    .map((q) => `[${q.replace(/[[\]]/g, "")}](${searchLink(q, "page")})`)
-    .join(", ");
-  const exampleText = examples ? ` Examples: ${examples}.` : "";
-  return `${PAGE_NOTE_START} \`GET ${SEARCH_TEMPLATE}\` ${SEARCH_SUMMARY} ${SEARCH_DETAILS}${exampleText} ${OPTIONAL_ATTRIBUTION} Full index: ${LLMS_TXT_URL}
+All APIs, including the WebSocket APIs: ${API_CATALOG_URL} (RFC 9727 API catalog).
 
 `;
-}
+
+export const PAGE_NOTE_START = "> For AI agents: search these docs with";
+export const pageNote = `${PAGE_NOTE_START} \`GET ${RETRIEVE_URL}\`. ${SEARCH_INSTRUCTIONS} Full index: ${LLMS_TXT_URL}
+
+`;
 
 // JSON strings are valid YAML double-quoted scalars.
 export const frontMatter = `---
@@ -143,15 +116,15 @@ export function insertAfterHeader(content: string, block: string, key: string) {
 }
 
 export function annotatePage(content: string): string {
-  return addFrontMatter(
-    insertAfterHeader(content, pageNote(content), PAGE_NOTE_START),
-  );
+  return addFrontMatter(insertAfterHeader(content, pageNote, PAGE_NOTE_START));
 }
 
 async function findMarkdownFiles(dir: string): Promise<string[]> {
   const files: string[] = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
+    // Skip .well-known: its SKILL.md is not a docs page and has a digest.
+    if (entry.isDirectory() && entry.name === ".well-known") continue;
     if (entry.isDirectory()) files.push(...(await findMarkdownFiles(full)));
     else if (entry.isFile() && entry.name.endsWith(".md")) files.push(full);
   }
@@ -181,13 +154,37 @@ async function main() {
     }
   }
 
+  // Discovery files under /.well-known. Content types are set in vercel.json.
+  const skillDigest = sha256Digest(skillMarkdown);
+  const wellKnown: [string, string][] = [
+    [API_CATALOG_PATH, json(apiCatalog())],
+    [MCP_SERVER_CARD_PATH, json(mcpServerCard)],
+    [SKILL_PATH, skillMarkdown],
+    [SKILLS_INDEX_PATH, json(skillsIndex(skillDigest))],
+    [AI_CATALOG_PATH, json(aiCatalog(skillDigest))],
+  ];
+  for (const [urlPath, content] of wellKnown) {
+    const file = path.join(buildDir, ...urlPath.split("/"));
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, content);
+  }
+
+  // The API specs the catalog and llms.txt link to. A missing source fails
+  // the build rather than publishing a link that returns 404.
+  const specs = specFiles();
+  for (const [urlPath, source] of specs) {
+    const file = path.join(buildDir, ...urlPath.split("/"));
+    await mkdir(path.dirname(file), { recursive: true });
+    await copyFile(source, file);
+  }
+
   const pages = await findMarkdownFiles(buildDir);
   let updated = 0;
   for (const file of pages) {
     if (await update(file, annotatePage)) updated++;
   }
   console.log(
-    `[agent-instructions] llms.txt section added; ${updated}/${pages.length} Markdown pages noted`,
+    `[agent-instructions] llms.txt section, ${wellKnown.length} /.well-known files and ${specs.length} API specs added; ${updated}/${pages.length} Markdown pages noted`,
   );
 }
 
