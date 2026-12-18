@@ -1,0 +1,27 @@
+# Deploy the agent-transcription-service SessionGroup
+agentTranscription:
+  enabled: true
+
+  registerFeatures:
+    # Concurrent Agent STT sessions per agent-transcription-service pod
+    capacity: 50
+
+  sessionGroups:
+    # Pods when scaling is disabled
+    replicas: 1
+
+    # Scale agent-transcription-service pods on free session capacity. Each session
+    # also takes a transcriber slot and inference server capacity, so scale those too.
+    scaling:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 5
+      # Scale up when fewer than this many free capacity are left across the pods
+      scaleOnCapacityLeft: 30
+      # How long to wait before scaling down
+      scaleDownDelay: 10m0s
+
+# Add the /v2/agent path to the proxy ingress (or HTTPRoute)
+proxy:
+  agentTranscription:
+    enabled: true

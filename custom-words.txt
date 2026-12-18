@@ -381,3 +381,4 @@ langpacks
 libsmapi
 RPATH
 urlencode
+statefulset
