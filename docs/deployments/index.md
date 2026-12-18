@@ -30,7 +30,7 @@ Deploy Speechmatics services in your own environment using containers. This opti
 
 Feature availability varies depending on the deployment method you choose. Below is a table summarizing the speech to text feature availability for each deployment method and processing mode.
 
-Agent STT is available on SaaS only. Where a row lists Agent STT as a mode, the On-prem deployment applies to the Batch and Realtime modes only.
+Agent STT is available on SaaS, and on-prem only through [Kubernetes](/deployments/kubernetes/realtime#agent-stt) (Helm chart 1.6.0 and later), not the standalone containers. Where a row lists Agent STT as a mode, the On-prem deployment applies to the Batch and Realtime modes only.
 
 | Feature                                                                               | Modes           | Deployments   |
 | ------------------------------------------------------------------------------------- | --------------- | ------------- |
