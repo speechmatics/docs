@@ -12,6 +12,7 @@ import allLanguagesSmallerGpusValues from './assets/all-languages-smaller-gpus.v
 import allLanguagesValues from './assets/all-languages.values.yaml?raw';
 import autoscalingValues from './assets/autoscaling.values.yaml?raw';
 import englishValues from './assets/english.values.yaml?raw';
+import agentSttValues from './assets/agent-stt.values.yaml?raw';
 
 # Realtime
 
@@ -166,16 +167,58 @@ resourceManager:
   config:
     rtWorkersVersionConfig:
       legacy:
-        "1": { v: "17.0.0", compatibility: major }
-        "2": { v: "16.0.0", compatibility: major }
-        "3": { v: "15.0.0", compatibility: major }
+        "1": { v: "18.0.1", compatibility: major }
+        "2": { v: "17.1.0", compatibility: major }
+        "3": { v: "16.0.0", compatibility: major }
+        "4": { v: "15.0.0", compatibility: major }
 ```
 
 - Entries are tried in order
 - `compatibility` is `exact`, `major` (same major version) or `any`
 - `legacy` covers the `standard` and `enhanced` models
 
-The default shown above routes any 17.x, 16.x or 15.x version, preferring 17.x. If you run a version outside this range, add it to `rtWorkersVersionConfig`.
+The default shown above routes any 18.x, 17.x, 16.x or 15.x version, preferring 18.x. If you run a version outside this range, add it to `rtWorkersVersionConfig`. The resource manager restarts automatically when `rtWorkersVersionConfig` changes.
+
+### Agent STT
+
+[Agent STT](/speech-to-text/agent-stt) serves the Agent STT API on `/v2/agent`, alongside the Realtime API on `/v2`. It is off by default. To deploy it, set both of these values:
+
+```yaml
+agentTranscription:
+  # Deploys the agent-transcription-service
+  enabled: true
+
+proxy:
+  agentTranscription:
+    # Adds the /v2/agent path to the proxy Ingress or HTTPRoute
+    enabled: true
+```
+
+Agent STT sessions use the transcribers and inference servers that the chart already deploys. Each session takes a transcriber and inference server capacity, the same as a `/v2` session. Each `agent-transcription-service` pod handles `agentTranscription.registerFeatures.capacity` concurrent sessions (default 50). For more sessions, raise `agentTranscription.sessionGroups.replicas`, or enable `agentTranscription.sessionGroups.scaling` as in the example below. This scaling is not switched on by `global.sessionGroups.scaling.enabled`.
+
+<CodeBlock language="yaml" title="values.yaml">
+  {agentSttValues}
+</CodeBlock>
+
+Supported models:
+
+Model | `transcription_config.model` | Requirements
+---|---|---
+Linden 1 | `linden-1` | Every language you request must be in `global.transcriber.languages`, and an inference server that serves it must be running. The chart defaults (English) work without changes
+
+To run a session, connect to `wss://<your-endpoint>/v2/agent` and send a `StartRecognition` message. See the [Agent STT API reference](/api-ref/agent-stt-websocket).
+
+### Redis persistence
+
+We recommend disabling Redis persistence with `redis.master.persistence.enabled: false`. Redis only holds state that the resource manager rebuilds when the transcribers and inference servers re-register, so nothing in it needs to survive a Redis restart.
+
+The chart default stays `true`, because switching an existing installation needs the Redis `StatefulSet` recreated: Kubernetes does not allow its volume claim templates to change, so `helm upgrade` is rejected. To switch, delete the `StatefulSet`, run the upgrade, then delete the leftover volume claim:
+
+```bash
+kubectl delete statefulset speechmatics-realtime-redis-master
+# helm upgrade ... with redis.master.persistence.enabled: false
+kubectl delete pvc redis-data-speechmatics-realtime-redis-master-0
+```
 
 ## Upgrade
 
@@ -191,6 +234,15 @@ Server-side apply avoids the `metadata.annotations: Too long` error that client-
 Then upgrade the chart with the same `helm upgrade --install` command and values you used to [install](#install) it, with the new `--version`.
 
 To roll back to the previous chart version, run `helm rollback speechmatics-realtime`. This does not roll back the `sessiongroups` CRD.
+
+### Upgrading to 1.6.0
+
+- Update the `sessiongroups` CRD before upgrading, as shown above
+- The transcriber and inference server default to version 18.0.1
+  - If you override `resourceManager.config.rtWorkersVersionConfig`, add 18.0.1 to it. See [Version selection](#version-selection)
+  - The resource manager restarts during the upgrade, and from now on whenever `rtWorkersVersionConfig` changes
+- [Agent STT](#agent-stt) is available, off by default
+- Redis is updated to 8.12. If you keep Redis persistence enabled, a rollback to an earlier chart version needs the Redis data volume cleared first. We recommend [disabling Redis persistence](#redis-persistence)
 
 ### Upgrading to 1.5.0
 

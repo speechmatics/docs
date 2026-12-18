@@ -380,3 +380,4 @@ dylib
 langpacks
 libsmapi
 RPATH
+statefulset

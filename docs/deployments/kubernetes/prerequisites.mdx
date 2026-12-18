@@ -136,6 +136,8 @@ Nodes without GPUs show `<none>`.
 
 The Helm chart exposes `proxy-service`, the entry point for Realtime sessions, through either Gateway API or a Kubernetes `Ingress`. Configure one of these. Your gateway or ingress controller must support WebSocket connections.
 
+If you enable [Agent STT](/deployments/kubernetes/realtime#agent-stt), the chart also routes `/v2/agent` to `proxy-service` on the same `Ingress` or `HTTPRoute`. If you route traffic to `proxy-service` some other way, route `/v2/agent` as well.
+
 For new deployments, we recommend [Gateway API](#gateway-api). It is the successor to `Ingress` in Kubernetes, and the `ingress-nginx` controller that the default chart values are written for is retired.
 
 ### Gateway API (recommended) {#gateway-api}
@@ -151,7 +153,7 @@ If you are not already running a gateway controller, follow these steps to set u
 1. Install the Gateway API CRDs:
 
 ```bash
-kubectl kustomize "https://github.com/nginx/nginx-gateway-fabric/config/crd/gateway-api/standard?ref=v2.8.1" | kubectl apply -f -
+kubectl kustomize "https://github.com/nginx/nginx-gateway-fabric/config/crd/gateway-api/standard?ref=v2.9.2" | kubectl apply -f -
 ```
 
 2. Create an `ngf.values.yaml` file:
@@ -164,7 +166,7 @@ kubectl kustomize "https://github.com/nginx/nginx-gateway-fabric/config/crd/gate
 
 ```bash
 helm install ngf oci://ghcr.io/nginx/charts/nginx-gateway-fabric \
-  --version 2.8.1 \
+  --version 2.9.2 \
   --create-namespace -n nginx-gateway \
   -f ngf.values.yaml
 ```
