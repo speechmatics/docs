@@ -944,7 +944,7 @@ definitions:
           remove_disfluencies:
             type: boolean
             description: >-
-              If true, words that are identified as disfluencies will be removed from the transcript. If false (default), they are tagged in the transcript as 'disfluency'.
+              If true, words that are identified as disfluencies will be removed from the transcript. If false, they are tagged in the transcript as 'disfluency'. Defaults to false on the Standard and Enhanced models. On Melia 1 and Oak 1, defaults to true: the model leaves disfluencies out of the transcript, and tags any it leaves in as 'disfluency'.
           replacements:
             type: array
             x-omitempty: true
