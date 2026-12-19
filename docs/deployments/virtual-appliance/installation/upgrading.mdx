@@ -39,7 +39,7 @@ The batch GPU settings `primary_operating_point` and `max_jobs` do not need to b
 
 ## Get the 6.4.0 appliance
 
-Download the 6.4.0 OVA as described in [Download and import](./download-and-import.mdx). If you added languages to the old appliance, compare its `languages` list from `GET /v2/management/host/about` with the new appliance. You can add missing languages to the new appliance after deployment (see [Adding languages](/deployments/virtual-appliance/administration/adding-languages)).
+Download the 6.4.0 OVA as described in [Download and import](./download-and-import.mdx). Choose the CPU or GPU build for your hardware: an appliance does not mix CPU and GPU models. The 6.4.0 appliance ships with English only. Compare the `languages` list of the old appliance, from `GET /v2/management/host/about`, with the new appliance. You can add missing languages to the new appliance after deployment (see [Adding languages](/deployments/virtual-appliance/administration/adding-languages)).
 
 ## Deploy and configure the 6.4.0 appliance
 
@@ -57,8 +57,10 @@ Point your clients at the new appliance. Keep the old appliance until you have c
 
 Appliance 6.4.0 runs transcriber 19.0.0. Check these changes against your integration:
 
-- **Batch jobs run on one batch worker.** Batch jobs no longer run as separate Kubernetes Jobs, and there are no per-language batch images. `worker_parallel` (default 8) sets how many jobs run at once; other jobs wait in the queue. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
+- **Batch jobs run on one batch worker.** Batch jobs no longer run as separate Kubernetes Jobs, and there are no per-language batch images. `worker_parallel` sets how many jobs run at once; other jobs wait in the queue. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
 - **Batch GPU configuration is deprecated.** `POST /v2/management/host/gpu/config` (`primary_operating_point`, `max_jobs`) no longer limits batch jobs.
+- **English only, CPU or GPU.** The appliance ships with English only, and runs every language either on CPU or on GPU, not a mix. Some bilingual languages are only available on a GPU appliance; see [Adding languages](/deployments/virtual-appliance/administration/adding-languages#languages-available-only-on-a-gpu-appliance).
+- **Capacity defaults from the hardware.** At start-up the appliance detects its vCPUs, memory and GPU model and sets `worker_parallel`, `max_streams` and the GPU inference server settings to match. Do not carry these over from the old appliance unless you tuned them for your audio. See [Capacity defaults](/deployments/virtual-appliance/administration/scaling#capacity-defaults).
 - **Adding languages uses model storage.** `configure_languages.sh` no longer pulls images from the container registry and no longer uses `CRICTL_AUTH` or `SM_DOCKER_PUBLIC`. See [Adding languages](/deployments/virtual-appliance/administration/adding-languages).
 - **Word replacements use RE2.** Regular expressions in `transcript_filtering_config.replacements` are matched with RE2. Patterns that use backreferences (`\1`), lookahead (`(?=...)`), `\u` escapes or a backslash before an ordinary letter (such as `\e`) are rejected with a config error.
 - **Batch request size.** Each form field of `POST /v2/jobs` (for example `config`) is limited to 1 MiB. This limits the size of a custom dictionary (`additional_vocab`).

@@ -4,6 +4,10 @@ description: Enable GPU processing for the appliance
 
 # Using a GPU
 
+From virtual appliance 6.4.0, a GPU appliance runs every language on the GPU, through the GPU inference server, and a CPU appliance runs every language on the CPU. An appliance does not mix CPU and GPU models. Some bilingual languages are only available on a GPU appliance; see [Adding languages](/deployments/virtual-appliance/administration/adding-languages#languages-available-only-on-a-gpu-appliance).
+
+{/* TODO(DEL-38633): confirm what the gpu_enabled switches below do on a 6.4.0 GPU appliance (GPU-only models), and whether they still need to be set. A single image that detects CPU or GPU at start-up is planned (DEL-38692); update this page when it ships. */}
+
 ## Enabling GPU inference
 
 ### Batch mode
@@ -81,7 +85,7 @@ From virtual appliance 6.4.0, the GPU inference server uses CUDA 13 and supports
 
 ### GPU languages and memory
 
-All GPU languages run in one GPU inference server, so the number of GPU languages and operating points is limited by GPU memory. Keep GPU memory use below 90% under load. You can check GPU memory with `nvidia-smi` on the appliance, or with the Prometheus query `DCGM_FI_DEV_FB_USED`. Adding a language does not check GPU memory first.
+All languages run in one GPU inference server, so the number of languages and operating points is limited by GPU memory. At start-up, the appliance detects the GPU model and sets the GPU inference server's memory and batch settings to suit it (see [Capacity defaults](/deployments/virtual-appliance/administration/scaling#capacity-defaults)). Keep GPU memory use below 90% under load. You can check GPU memory with `nvidia-smi` on the appliance, or with the Prometheus query `DCGM_FI_DEV_FB_USED`. Adding a language does not check GPU memory first.
 
 {/* TODO(DEL-38633): confirm whether to publish T4 sizing (a 16 GB T4 holds up to three of the largest models, such as English, French and German enhanced, or more smaller ones). */}
 
@@ -206,6 +210,10 @@ curl -X 'POST' \
 ```
 
 #### Recommended configuration
+
+From virtual appliance 6.4.0, the appliance sets `max_streams` from its hardware at start-up (see [Capacity defaults](/deployments/virtual-appliance/administration/scaling#capacity-defaults)). Only override it if the default does not suit your audio.
+
+{/* TODO(DEL-38633): replace the values below with the 6.4.0 max_streams defaults per GPU model (DEL-38687, DEL-38688). */}
 
 For real-time, we recommend the following as a starting point. Based on your audio data and/or hardware, these values may need to be optimised. When optimising these values, typically the Final Lag would be used as a measure of performance and the `max_streams` would be increased until the Final Lag becomes unacceptable; see [Monitoring](/deployments/virtual-appliance/administration/monitoring#useful-loki-queries) for more info.
 

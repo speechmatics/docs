@@ -4,6 +4,14 @@ description: Increase appliance performance by scaling the number of threads.
 
 # Virtual appliance scaling
 
+## Capacity defaults
+
+From virtual appliance 6.4.0, the appliance detects its hardware at start-up: the number of vCPUs, the memory and the GPU model. It then sets capacity defaults that suit that hardware, such as how many batch jobs or realtime streams run at once, and the GPU inference server settings on a GPU appliance.
+
+Most deployments do not need to change these defaults. The Management API settings on this page are for advanced users who want to override them, for example after benchmarking with their own audio.
+
+{/* TODO(DEL-38633): add the capacity defaults per hardware (vCPU/memory, and GPU model such as T4, L4, L40S or H100) once decided (DEL-38687, DEL-38688), and say whether an override survives a restart or a change of hardware. */}
+
 ## Multi threaded workers
 
 ### Batch mode
@@ -12,7 +20,7 @@ From virtual appliance 6.4.0, every batch job runs on one batch worker. The batc
 
 #### Number of batch jobs at once
 
-`worker_parallel` sets how many batch jobs the batch worker transcribes at once. The default is 8, and the value can be from 1 to 64. The limit applies on GPU and CPU-only appliances.
+`worker_parallel` sets how many batch jobs the batch worker transcribes at once. The appliance sets it from its hardware at start-up (see [Capacity defaults](#capacity-defaults)), and the value can be from 1 to 64. The limit applies on GPU and CPU appliances.
 
 The following request returns the batch worker settings:
 
@@ -29,7 +37,7 @@ curl -sSL -u admin:admin -X 'GET' \
 }
 ```
 
-- `worker_parallel` - number of batch jobs transcribed at once.
+- `worker_parallel` - number of batch jobs transcribed at once. The example shows 8; your appliance may show another value.
 - `max_parallel` - the most parts one job is split into, set by the scaling mode (1 for `simple`, 4 for `adaptive`).
 - `status` - `ready`, `not_ready` (starting or restarting) or `not_deployed`.
 
@@ -44,9 +52,9 @@ curl -sSL -u admin:admin -X 'POST' \
 
 Values outside 1-64 are refused with `400`.
 
-Choose `worker_parallel` for your hardware. On a GPU appliance, the limit is usually GPU memory and throughput; on a CPU-only appliance, it is the number of CPU cores and the memory. The default of 8 may be too high for a small CPU-only machine.
+Only override `worker_parallel` if the default does not suit your audio. On a GPU appliance, the limit is usually GPU memory and throughput; on a CPU appliance, it is the number of CPU cores and the memory.
 
-{/* TODO(DEL-38633): add recommended worker_parallel values per hardware from 6.4.0 benchmarking. */}
+{/* TODO(DEL-38633): add the worker_parallel default per hardware from 6.4.0 benchmarking (DEL-38687, DEL-38688). */}
 
 :::info **Note**
 Changing `worker_parallel` restarts the batch worker. Jobs that were running on it are retried automatically.
@@ -84,7 +92,7 @@ From 6.4.0, the batch GPU configuration (`max_jobs`, `primary_operating_point`) 
 
 ### Realtime mode
 
-Realtime mode supports multi-threaded workers by default, the worker has a configurable number of streams (threads) it can process at a given time, see [Realtime GPU configuration](/deployments/virtual-appliance/administration/using-a-gpu#realtime-mode-1) for more details. If the max number of threads is exceeded then the appliance will reject any new sessions.
+Realtime mode supports multi-threaded workers by default, the worker has a configurable number of streams (threads) it can process at a given time. The appliance sets a default for its hardware at start-up (see [Capacity defaults](#capacity-defaults)); see [Realtime GPU configuration](/deployments/virtual-appliance/administration/using-a-gpu#realtime-mode-1) for more details. If the max number of threads is exceeded then the appliance will reject any new sessions.
 
 The current number of active sessions can be retrieved via the sessions endpoint of the management api.
 

@@ -4,7 +4,11 @@ description: Add, remove or revert languages on a deployed virtual appliance, in
 
 # Adding languages
 
-From virtual appliance 6.4.0, you can add languages to a deployed appliance in `batch` and `realtime` mode. The appliance downloads the language models directly from Speechmatics model storage over HTTPS. It does not need access to a container registry.
+From virtual appliance 6.4.0, the appliance ships with English only. You can add other languages to a deployed appliance in `batch` and `realtime` mode. The appliance downloads the language models directly from Speechmatics model storage over HTTPS. It does not need access to a container registry.
+
+The appliance downloads the models that match its hardware: a GPU appliance downloads GPU models, and a CPU appliance downloads CPU models. An appliance never mixes the two.
+
+{/* TODO(DEL-38633): adding languages needs outbound HTTPS. Whether there will be an option for air-gapped (offline) appliances is not decided yet. */}
 
 :::info
 This page applies to virtual appliance 6.4.0 and later. For 6.3.x and earlier, see [Adding languages on appliance 6.3 and earlier](#adding-languages-on-appliance-63-and-earlier).
@@ -14,10 +18,10 @@ This page applies to virtual appliance 6.4.0 and later. For 6.3.x and earlier, s
 
 To add languages, you need:
 
-- **Model storage credentials from Speechmatics.** [Contact Support](https://support.speechmatics.com) and ask for model storage credentials for your appliance version. Support gives you:
+- **Model storage credentials from Speechmatics.** [Contact Support](https://support.speechmatics.com) and ask for model storage credentials for your appliance version. Speechmatics gives you:
   - the storage account name;
   - a short-lived SAS token for the transcriber models (`model-storage`);
-  - on an appliance with a GPU, a second short-lived SAS token for the GPU models (`triton-models`).
+  - on a GPU appliance, a second short-lived SAS token for the GPU inference server models (`triton-models`).
 
   The tokens are read-only and expire after a few hours, so request them shortly before you add languages.
 - **Outbound HTTPS (port 443)** from the appliance to `<storage account>.blob.core.windows.net`, directly or through an HTTPS proxy (see [Downloading models through a proxy](#downloading-models-through-a-proxy)).
@@ -83,6 +87,21 @@ When the script finishes, the new languages are ready to use.
 Language codes are the codes used in the transcription config, for example `de` or `fr`. Unknown codes are refused.
 
 {/* TODO(DEL-38633): confirm whether `all` (every language available for the appliance version) should be documented. It needs a large disk. */}
+
+### Languages available only on a GPU appliance
+
+The following bilingual languages have no CPU models. You can only add them to a GPU appliance:
+
+| Language | Code |
+|---|---|
+| Arabic & English bilingual | `ar_en` |
+| Mandarin & English bilingual | `cmn_en` |
+| Mandarin Malay Tamil & English | `cmn_en_ms_ta` |
+| Malay & English bilingual | `en_ms` |
+| Tamil & English bilingual | `en_ta` |
+| Spanish & English bilingual | `es` (with domain=`bilingual-en`) |
+
+All other languages can be added to both CPU and GPU appliances.
 
 The medical domain does not need a separate language. It uses the models of the base language, for example `en`.
 
@@ -203,7 +222,7 @@ Removing a language only stops the appliance offering it. **Its models stay on d
 
 ## Reverting language changes
 
-The following command offers the set of languages the appliance had before the first language change again:
+The following command offers the set of languages the appliance had before the first language change again (English, on an appliance as shipped):
 
 ```bash
 sudo configure_languages.sh --revert
@@ -217,7 +236,7 @@ Models of languages added since deployment stay on disk. If no language has been
 
 - **Authentication errors during the download** - the SAS tokens have expired, or are for another storage account. Ask Support for new tokens.
 - **Connection errors during the download** - check that the appliance can reach `<storage account>.blob.core.windows.net` on port 443, directly or through the proxy (see [Downloading models through a proxy](#downloading-models-through-a-proxy)).
-- **A GPU-only language on an appliance without a GPU** - the language cannot be offered.
+- **A GPU-only language on a CPU appliance** - the language cannot be offered. See [Languages available only on a GPU appliance](#languages-available-only-on-a-gpu-appliance).
 
 {/* TODO(DEL-38633): confirm the behavior and wording when a GPU-only language is added on a CPU-only appliance (today its transcriber models are downloaded first and stay on disk, unused). */}
 

@@ -12,7 +12,7 @@ The Speechmatics Virtual Appliance is supported on following hypervisors:
 - AWS EC2
 - Proxmox VE v8.0 and greater
 
-From version 6.4.0, the virtual appliance is built on Ubuntu 24.04 LTS with k3s v1.37.4.
+From version 6.4.0, the virtual appliance is built on Ubuntu 24.04 LTS with k3s v1.37.4. An appliance runs either in `batch` or `realtime` mode, and either on CPU or on GPU (see [Virtual Appliance](/deployments/virtual-appliance)). At start-up it detects its vCPUs, memory and GPU model and sets its capacity to match (see [Capacity defaults](/deployments/virtual-appliance/administration/scaling#capacity-defaults)).
 
 For the Virtual Appliance to operate as required, the underlying hypervisor host must meet the requirements and provide the Virtual Appliance the resource requirements defined below.
 
@@ -32,7 +32,7 @@ The _minimum_ specifications for the Speechmatics Batch Virtual Appliance are:
 - 8GB RAM
 - Up to 170GB hard disk space
 
-From virtual appliance 6.4.0, batch jobs run on one batch worker, and `worker_parallel` (default 8) sets how many run at once. Size the machine for that many concurrent jobs. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
+From virtual appliance 6.4.0, batch jobs run on one batch worker, and `worker_parallel` sets how many run at once. The appliance sets `worker_parallel` from the vCPUs, memory and GPU it detects at start-up. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
 
 {/* TODO(DEL-38633): the per-stream tables below describe the per-job Kubernetes pods used up to 6.3.x. Replace them with batch worker sizing from 6.4.0 benchmarking. */}
 
@@ -87,6 +87,8 @@ These specifications provide a good tradeoff of cost, performance and stability,
 
 The Realtime Virtual Appliance is currently in early access and CPU transcription is not currently supported.
 
+{/* TODO(DEL-38633): confirm whether a 6.4.0 CPU appliance in realtime mode is supported, and its sizing. */}
+
 #### GPU transcription
 
 The _minimum_ specifications for the Speechmatics Realtime Virtual Appliance are:
@@ -110,7 +112,7 @@ The above allows the maximum GPU throughput on either enhanced and or standard m
 
 ### Disk space for languages
 
-Disk use depends on the number of languages. Languages you add after deployment need extra space in `/opt/speechmatics/model-cache`, and removing a language does not free that space. See [Adding languages](/deployments/virtual-appliance/administration/adding-languages).
+The appliance ships with English only. Disk use depends on the number of languages. Languages you add after deployment need extra space in `/opt/speechmatics/model-cache`, and removing a language does not free that space. See [Adding languages](/deployments/virtual-appliance/administration/adding-languages).
 
 ### Important message on IOPS
 
