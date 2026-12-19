@@ -1,86 +1,255 @@
 ---
-description: Add languages to a Virtual Appliance deployment
+description: Add, remove or revert languages on a deployed virtual appliance, in batch or realtime mode.
 ---
 
-# Adding Languages
+# Adding languages
 
-:::warning
-As of 08 October 2025 we have moved our public containers from artifactory to Azure Container Registry (ACR), please [reach out to Support](https://support.speechmatics.com) to update your credentials.
+From virtual appliance 6.4.0, you can add languages to a deployed appliance in `batch` and `realtime` mode. The appliance downloads the language models directly from Speechmatics model storage over HTTPS. It does not need access to a container registry.
+
+:::info
+This page applies to virtual appliance 6.4.0 and later. For 6.3.x and earlier, see [Adding languages on appliance 6.3 and earlier](#adding-languages-on-appliance-63-and-earlier).
 :::
+
+## Before you add languages
+
+To add languages, you need:
+
+- **Model storage credentials from Speechmatics.** [Contact Support](https://support.speechmatics.com) and ask for model storage credentials for your appliance version. Support gives you:
+  - the storage account name;
+  - a short-lived SAS token for the transcriber models (`model-storage`);
+  - on an appliance with a GPU, a second short-lived SAS token for the GPU models (`triton-models`).
+
+  The tokens are read-only and expire after a few hours, so request them shortly before you add languages.
+- **Outbound HTTPS (port 443)** from the appliance to `<storage account>.blob.core.windows.net`, directly or through an HTTPS proxy (see [Downloading models through a proxy](#downloading-models-through-a-proxy)).
+- **Free disk space** for the new models. The models are stored in `/opt/speechmatics/model-cache`. Check the free space with `df -h /opt/speechmatics`.
+- SSH access to the appliance as `smadmin` (see [Remote access](./remote-access.mdx)), or access to the Management API.
+
+{/* TODO(DEL-38633): confirm the production model storage account and how Support issues SAS tokens to customers (DEL-38664). */}
+
+The appliance never stores the SAS tokens. They are used for one download and then deleted.
+
+## Plan for a short interruption when adding languages
+
+When a language is added, the transcribers restart to load the new models:
+
+- In `batch` mode, the batch worker restarts. Jobs that were running on it are retried automatically.
+- In `realtime` mode, the realtime transcriber restarts and **open sessions end**.
+- On an appliance with a GPU, the GPU inference server also restarts with the new models.
+
+Add languages at a quiet time.
+
+## Add languages from the command line
+
+Log in to the appliance with SSH as `smadmin`. Create a credentials file that only root can read. Do not put SAS tokens on the command line, because they would be saved in your shell history and are visible to other users of the machine.
+
+```bash
+sudo install -m 600 /dev/null /root/model-storage.env
+sudo nano /root/model-storage.env
+```
+
+The credentials file has one `KEY=VALUE` per line:
+
+```bash
+APPLIANCE_MODEL_STORAGE_ACCOUNT=<storage account name from Speechmatics>
+APPLIANCE_MODEL_STORAGE_SAS_MODEL_STORAGE=<SAS token for model-storage>
+# Only on appliances with a GPU
+APPLIANCE_MODEL_STORAGE_SAS_TRITON=<SAS token for triton-models>
+# Optional: HTTPS proxy for the download
+APPLIANCE_HTTPS_PROXY=http://user:password@proxy.example.com:3128
+```
+
+The following command adds French and German:
+
+```bash
+sudo configure_languages.sh --credentials-file /root/model-storage.env fr de
+```
+
+After the script finishes, delete the credentials file:
+
+```bash
+sudo rm /root/model-storage.env
+```
+
+If you run `configure_languages.sh` without `--credentials-file`, it prompts for the SAS tokens, and for the storage account if needed.
+
+The `configure_languages.sh` script:
+
+1. Downloads the models of the new languages that are not already on the appliance. Models that are already on disk are not downloaded again.
+2. Makes the languages available in the API, and to [language identification](./language-identification.mdx) (`"language": "auto"`).
+3. Restarts the transcribers so they load the new models.
+
+When the script finishes, the new languages are ready to use.
+
+Language codes are the codes used in the transcription config, for example `de` or `fr`. Unknown codes are refused.
+
+{/* TODO(DEL-38633): confirm whether `all` (every language available for the appliance version) should be documented. It needs a large disk. */}
+
+The medical domain does not need a separate language. It uses the models of the base language, for example `en`.
+
+{/* TODO(DEL-38633): confirm which languages offer the medical domain on the appliance, and which license feature it needs (license-features.mdx). */}
 
 :::note
-Adding languages is currently only supported for `batch` mode, if you need extra realtime languages please [reach out to Support](https://support.speechmatics.com).
+The earlier form, `configure_languages.sh <version> <language-code>`, still works. The version argument is ignored: the appliance always uses the models for its own version.
 :::
 
-If you have access to the Speechmatics Container Repository, you can install additional CPU-only languages on the Appliance.
+### configure_languages.sh options
 
-Log into the appliance using SSH with the username `smadmin`, as described in [Remote Access](./remote-access.mdx). At the commandline, run the `configure_languages.sh` script. You will be prompted for credentials for the Speechmatics Container Repository.
+| Command | What it does |
+|---|---|
+| `sudo configure_languages.sh --list-installed` | Lists the languages the appliance offers |
+| `sudo configure_languages.sh --list-languages` | Lists the languages that can be added |
+| `sudo configure_languages.sh --storage-account <name> ...` | Uses this storage account instead of the one in the credentials file or the one the appliance was built with |
+| `sudo configure_languages.sh --proxy <url> ...` | Downloads through this HTTPS proxy (see [Downloading models through a proxy](#downloading-models-through-a-proxy)) |
+| `sudo configure_languages.sh -r <language-code> [...]` | Stops offering languages (see [Removing languages](#removing-languages)) |
+| `sudo configure_languages.sh --revert` | Offers the original set of languages again (see [Reverting language changes](#reverting-language-changes)) |
 
-You will need to know which version of the images are compatible with your appliance, this will be documented here, but until then [reach out to Support](https://support.speechmatics.com).
-Language codes are the standard two-letter ISO codes used in configuring transcription, for example: "de", "fr".
+## Downloading models through a proxy
 
-Appliance versions up to and including `6.2.1` will pull from our artifactory repository by default, as of 08 October 2025 we will deprecate public access to this repository (see above). If running an appliance version `6.2.1` or earlier, you will need to configure your appliance to pull from the ACR repository instead.
+If the appliance reaches the internet through an HTTP(S) proxy, the model download uses the first proxy that is set of:
+
+1. `--proxy <url>` on the command line, or `APPLIANCE_HTTPS_PROXY=<url>` in the credentials file. `none` downloads directly and ignores the proxies below.
+2. `https_proxy` or `HTTPS_PROXY` on the appliance host (the environment, then `/etc/environment`).
+3. The usage reporting proxy set with the Management API (see [Using a proxy server](/deployments/virtual-appliance/installation/licensing#using-a-proxy-server)).
+
+The proxy URL must start with `http://` or `https://`. A URL without a scheme is treated as `http://`. If the proxy needs a password, put it in the credentials file rather than on the command line. The appliance never logs the proxy password.
+
+## Add languages with the Management API
+
+The Management API can make the same language changes. A language change can take a long time, so the API starts it as a job and returns at once with status `202`. Only one language change runs at a time; a second request gets `409`.
+
+The following request adds the languages listed in `add-languages.json`:
 
 ```bash
-export SM_DOCKER_PUBLIC=speechmaticspublic.azurecr.io
+curl -sSL -u admin:admin -X 'POST' \
+  "https://${APPLIANCE_HOST}/v2/management/host/languages" \
+  -H 'Content-Type: application/json' \
+  -d @add-languages.json
 ```
 
-Access to the Speechmatics repository is needed to download new languages, these credentials can be set in the environment but need to be base64 encoded, alternately if unset the user will be prompted for the username and password after running the configure languages script. If you need access to the Speechmatics container repository please [reach out to Support](https://support.speechmatics.com).
+The request body, `add-languages.json`, looks like this:
+
+```json
+{
+  "languages": ["fr", "de"],
+  "storage_account": "<storage account name from Speechmatics>",
+  "model_storage_sas": "<SAS token for model-storage>",
+  "triton_models_sas": "<SAS token for triton-models, GPU appliances only>",
+  "proxy": "http://proxy.example.com:3128"
+}
+```
+
+- `languages` (required) - the language codes to add.
+- `storage_account` (optional) - leave it out to use the account the appliance was built with.
+- `model_storage_sas` - needed when the models of a language are not on the appliance yet.
+- `triton_models_sas` - needed on appliances with a GPU.
+- `proxy` (optional) - the HTTPS proxy for the download: an `http://` or `https://` URL, `host:port`, or `none` to download directly. Leave it out to use the host's `https_proxy`, then the usage reporting proxy.
+
+Use HTTPS (see [SSL configuration](./ssl-configuration.mdx)) so the tokens are encrypted in transit. The tokens and the proxy are used for this request only, and are never logged or stored. Delete `add-languages.json` afterwards.
+
+The response describes the language job:
+
+```json
+{
+  "job_id": "<job id>",
+  "operation": "add",
+  "languages": ["fr", "de"],
+  "status": "running",
+  "started_at": "2026-12-19T10:00:00Z"
+}
+```
+
+The following request returns the progress of a language job:
 
 ```bash
-export CRICTL_AUTH="$(echo -n <username>:<password> | base64)"
+curl -sSL -u admin:admin -X 'GET' \
+  "https://${APPLIANCE_HOST}/v2/management/host/languages/jobs/${JOB_ID}"
 ```
 
-### Add a language:
+`status` is `running`, `succeeded` or `failed`. While the job runs, `output` holds the last lines of its output; `error` explains a failure. The appliance keeps the 20 most recent language jobs in memory. If the Management API restarts, the job record is lost (`404`), but the language change carries on.
+
+The following request lists the languages the appliance offers:
+
+```bash
+curl -sSL -u admin:admin -X 'GET' \
+  "https://${APPLIANCE_HOST}/v2/management/host/languages"
+```
+
+```json
+{
+  "installed": ["de", "en", "fr"]
+}
+```
+
+The `languages` list in [About](./services.mdx#about) shows the same languages.
+
+## Removing languages
+
+The following command stops the appliance offering one or more languages:
+
+```bash
+sudo configure_languages.sh -r <language-code> [<language-code> ...]
+```
+
+The Management API equivalent is:
+
+```bash
+curl -sSL -u admin:admin -X 'POST' \
+  "https://${APPLIANCE_HOST}/v2/management/host/languages/remove" \
+  -H 'Content-Type: application/json' \
+  -d '{"languages": ["fr"]}'
+```
+
+Removing a language only stops the appliance offering it. **Its models stay on disk**, because models are shared between languages and deleting them could break other languages. Adding the language again needs no credentials and no download. To get the disk space back, deploy a new appliance with the languages you need.
+
+## Reverting language changes
+
+The following command offers the set of languages the appliance had before the first language change again:
+
+```bash
+sudo configure_languages.sh --revert
+```
+
+The Management API equivalent is `POST /v2/management/host/languages/revert`, with no body.
+
+Models of languages added since deployment stay on disk. If no language has been changed since the appliance was deployed, there is nothing to revert.
+
+## Troubleshooting language changes
+
+- **Authentication errors during the download** - the SAS tokens have expired, or are for another storage account. Ask Support for new tokens.
+- **Connection errors during the download** - check that the appliance can reach `<storage account>.blob.core.windows.net` on port 443, directly or through the proxy (see [Downloading models through a proxy](#downloading-models-through-a-proxy)).
+- **A GPU-only language on an appliance without a GPU** - the language cannot be offered.
+
+{/* TODO(DEL-38633): confirm the behavior and wording when a GPU-only language is added on a CPU-only appliance (today its transcriber models are downloaded first and stay on disk, unused). */}
+
+To help Support, send the output of `sudo configure_languages.sh --list-installed`, or of the language job (`GET /v2/management/host/languages/jobs/{job_id}`).
+
+## Adding languages on appliance 6.3 and earlier
+
+{/* TODO(DEL-38633): confirm how the docs site should keep instructions for appliance 6.3 and earlier (collapsible section, versioned page, or removal). */}
+
+<details>
+<summary>Appliance 6.3.x and earlier</summary>
+
+On appliance 6.3.x and earlier, `configure_languages.sh` pulls CPU language images from the Speechmatics container registry, in `batch` mode only. You need container registry credentials from [Support](https://support.speechmatics.com). For realtime languages, contact Support.
+
+The registry credentials are base64 encoded in `CRICTL_AUTH`. If `CRICTL_AUTH` is not set, the script prompts for them. Appliance 6.2.1 and earlier also need `SM_DOCKER_PUBLIC=speechmaticspublic.azurecr.io`. You need to know which image version is compatible with your appliance; ask Support.
+
+The following command adds languages:
+
 ```bash
 sudo CRICTL_AUTH="$(echo -n <username>:<password> | base64)" SM_DOCKER_PUBLIC=speechmaticspublic.azurecr.io BUILD_MODE=batch configure_languages.sh <version> <language-code> [<language-code> ...]
 ```
 
-### Remove a language:
+The following command removes languages:
 
 ```bash
 sudo CRICTL_AUTH="$(echo -n <username>:<password> | base64)" SM_DOCKER_PUBLIC=speechmaticspublic.azurecr.io BUILD_MODE=batch configure_languages.sh -r <language-code> [<language-code> ...]
 ```
 
-:::note
-Running the configure language script requires superuser access.
-:::
-
-After the script has completed, the new language will be available to use.
-
-Adding a transcription language with this script will also make it available for `auto` Language Identification.
-
-## Reverting
-
-If something appears to have gone wrong after running the script, the system configuration can be restored by running
+If something goes wrong, the following command restores the previous configuration:
 
 ```bash
 sudo kubectl apply -f /root/.siab_deployment/k8s/bjapi.yaml
 ```
 
-To assist Speechmatics Support, running this command will show the currently configured languages:
-
-```bash
-kubectl get -o json deployment/api | \
-jq -r '.spec.template.spec.containers[0].env[]|select(.name="SM_FEATURES_VALIDATION").value'
-```
-
-This command will print a configuration file, under `batch->transcription->languages` there should be a section like:
-
-```json
-{
-  ...
-  "batch": {
-    "transcription": [
-      {
-        "version": "latest",
-        "languages": [
-          "en"
-        ],
-        ...
-      }
-    ]
-  }
-  ...
-}
-```
+</details>

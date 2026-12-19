@@ -8,8 +8,10 @@ description: Wait for a transcription job to finish synchronously via HTTP
 The `wait` query parameter lets you block a request until the job reaches a terminal state (`done`, `rejected`, or `deleted`), so you can get a transcript in one call instead of polling. It applies to job creation, job status, and transcript retrieval.
 
 :::info
-`wait` is available on SaaS on Cloud only; on-prem deployments do not support it.
+`wait` is available on SaaS on Cloud and on the [virtual appliance](/deployments/virtual-appliance/installation/verify-and-go#wait-for-a-batch-job-to-finish) from version 6.4.0. Other on-prem deployments do not support it.
 :::
+
+{/* TODO(DEL-38633): confirm for the virtual appliance: the wait cap (60 seconds?), the default wait on the GET endpoints, `wait` on GET /jobs/{jobid}/transcript, and that `format` and the `status` field on POST /jobs are public. */}
 
 `wait` takes a number of seconds and is capped server-side. If the job has not finished when `wait` elapses, the request returns the current state and you retry to keep waiting.
 

@@ -28,8 +28,7 @@ The response will be a JSON object.
 
 - `gpu_enabled` - `true/false` GPU inference enabled
 - `languages` - List of languages available for GPU inference
-- `primary_operating_point` - Primary Operating Point to assume when controlling the GPU load
-- `max_jobs` - Maximum number of jobs of the chosen `primary_operating_point` that will be allowed to run concurrently (before `adaptive` scaling is applied)
+- `primary_operating_point`, `max_jobs` - kept for compatibility. From virtual appliance 6.4.0, they no longer limit batch jobs; see [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
 
 ```json
 {
@@ -76,11 +75,27 @@ These are the same as the requirements for the [GPU Inference Container](/deploy
 
 Because the OVA is self-contained, you only need to consider the GPU memory, driver version on the host, and CUDA capability level.
 
+From virtual appliance 6.4.0, the GPU inference server uses CUDA 13 and supports GPUs with CUDA compute capability 7.5 or later (for example T4, L4 or L40S). The NVIDIA driver is installed inside the appliance; your hypervisor only has to pass the GPU through.
+
+{/* TODO(DEL-38633): confirm the NVIDIA driver version shipped in the 6.4.0 appliance (golden-image has nvidia-driver-580-server), that it was tested with CUDA 13 on an Ubuntu 24.04 GPU build, and whether "driver version on the host" above still applies with passthrough. */}
+
+### GPU languages and memory
+
+All GPU languages run in one GPU inference server, so the number of GPU languages and operating points is limited by GPU memory. Keep GPU memory use below 90% under load. You can check GPU memory with `nvidia-smi` on the appliance, or with the Prometheus query `DCGM_FI_DEV_FB_USED`. Adding a language does not check GPU memory first.
+
+{/* TODO(DEL-38633): confirm whether to publish T4 sizing (a 16 GB T4 holds up to three of the largest models, such as English, French and German enhanced, or more smaller ones). */}
+
 ## GPU configuration
 
 To help protect the performance of the GPU, configuration options for the GPU have been provided. This configuration can be fetched/updated via the Appliance Management API.
 
 ### Batch mode
+
+:::warning
+`POST /v2/management/host/gpu/config` is deprecated. From virtual appliance 6.4.0, the batch worker's `worker_parallel` setting limits how many batch jobs run at once, on GPU and CPU-only appliances. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode). Changing the GPU configuration restarts the batch worker.
+
+The rest of this section applies to appliance 6.3.x and earlier.
+:::
 
 #### Get the current configuration
 
@@ -217,6 +232,8 @@ curl -L -u admin:admin -X 'GET' \
 ```
 
 This command will return the labels on the Kubernetes node. If a GPU has been successfully detected, there will be labels relating to the GPU, prefixed with `nvidia.com`.
+
+{/* TODO(DEL-38633): replace the example below with real node info output from a 6.4.0 GPU appliance (Ubuntu 24.04, kernel 6.8, driver and CUDA runtime versions). */}
 
 
 ```json

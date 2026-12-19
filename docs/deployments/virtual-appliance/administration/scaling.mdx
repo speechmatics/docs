@@ -8,8 +8,58 @@ description: Increase appliance performance by scaling the number of threads.
 
 ### Batch mode
 
-The number of concurrent threads available to a job worker depends on the length of the file being transcribed. Workers can be assigned a single thread or multiple, depending on the setting of `scaling_mode` in the API. `scaling_mode` can take two values: `simple`, meaning each transcription job runs in a single thread, or `adaptive`, where the number of threads depends on the length of the audio.
-Depending on the scaling mode and transcription features requested by the job, workers will reserve a specific amount of CPU and Memory resources. On job creation, if enough resources are available, Kubernetes will schedule the job, if not enough resources are available, jobs will be marked as pending until resources are freed.
+From virtual appliance 6.4.0, every batch job runs on one batch worker. The batch worker handles every installed language and transcribes several jobs at once. Jobs above that number wait in the queue until a running job finishes.
+
+#### Number of batch jobs at once
+
+`worker_parallel` sets how many batch jobs the batch worker transcribes at once. The default is 8, and the value can be from 1 to 64. The limit applies on GPU and CPU-only appliances.
+
+The following request returns the batch worker settings:
+
+```bash
+curl -sSL -u admin:admin -X 'GET' \
+  "http://${APPLIANCE_HOST}/v2/management/host/batch/worker"
+```
+
+```json
+{
+  "worker_parallel": 8,
+  "max_parallel": 1,
+  "status": "ready"
+}
+```
+
+- `worker_parallel` - number of batch jobs transcribed at once.
+- `max_parallel` - the most parts one job is split into, set by the scaling mode (1 for `simple`, 4 for `adaptive`).
+- `status` - `ready`, `not_ready` (starting or restarting) or `not_deployed`.
+
+The following request sets `worker_parallel` to 12:
+
+```bash
+curl -sSL -u admin:admin -X 'POST' \
+  "http://${APPLIANCE_HOST}/v2/management/host/batch/worker" \
+  -H 'Content-Type: application/json' \
+  -d '{"worker_parallel": 12}'
+```
+
+Values outside 1-64 are refused with `400`.
+
+Choose `worker_parallel` for your hardware. On a GPU appliance, the limit is usually GPU memory and throughput; on a CPU-only appliance, it is the number of CPU cores and the memory. The default of 8 may be too high for a small CPU-only machine.
+
+{/* TODO(DEL-38633): add recommended worker_parallel values per hardware from 6.4.0 benchmarking. */}
+
+:::info **Note**
+Changing `worker_parallel` restarts the batch worker. Jobs that were running on it are retried automatically.
+:::
+
+#### Batch scaling mode
+
+The scaling mode sets whether a long file is split into parts that are transcribed in parallel. `scaling_mode` can take two values:
+
+- `simple` - each job is transcribed as one part.
+- `adaptive` - a long file is split into up to 4 parts, depending on its length. Adaptive mode is only available if the node has at least 4 cores.
+
+The following request sets the scaling mode:
 
 ```bash
 curl -sSL -u admin:admin -X 'POST' \
@@ -17,19 +67,20 @@ curl -sSL -u admin:admin -X 'POST' \
   -d '{"scaling_mode": "simple"}'
 ```
 
-In adaptive mode, jobs run in parallel depending on their length, up to a maximum of 4 threads. For this reason, adaptive mode is only available if the node has at least 4 cores.
+{/* TODO(DEL-38633): confirm the adaptive split rule on the batch worker (300-second segments?) and whether the length/parts table below still applies in 6.4.0. */}
 
-| Length in Seconds | Threads |
+| Length in Seconds | Parts |
 | ----------------: | ---- |
 |      0 < s &le; 300 | 1    |
 |    300 < s &le; 600 | 2    |
 |    600 < s &le; 900 | 3    |
 |    900 < s &le; max | 4    |
 
-{/* ref https://gitlab1.speechmatics.io/k8s/batch-jobs-api-v2/-/blob/master/pkg/k8sbuffer/job_spec/resources.go#L56 */}
+Changing the scaling mode restarts the batch worker. Jobs that were running on it are retried automatically.
 
-Since adaptive jobs use multiple threads, they also apply a greater load to the GPU Inference Server (if enabled).
-As a result the `max_jobs` configuration setting has been introduced to protect the Inference Server from being overwhelmed see [GPU Configuration](/deployments/virtual-appliance/administration/using-a-gpu#gpu-configuration)
+:::info **Note**
+From 6.4.0, the batch GPU configuration (`max_jobs`, `primary_operating_point`) no longer limits batch jobs; `worker_parallel` does. See [GPU configuration](/deployments/virtual-appliance/administration/using-a-gpu#gpu-configuration).
+:::
 
 ### Realtime mode
 

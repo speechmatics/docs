@@ -85,6 +85,8 @@ The exported data must not be modified in any way before sending to Speechmatics
 Speechmatics will request a new unmodified data export if it is found that data has been altered.
 :::
 
+Usage data is not moved when you replace an appliance, for example when upgrading to virtual appliance 6.4.0. Export and send all usage from the old appliance before you delete it. See [Upgrading to 6.4.0](/deployments/virtual-appliance/installation/upgrading).
+
 Data is retained in the appliance for **90 days**, after which point it is purged. Exported data needs to be sent to via email to [billing-reporting@speechmatics.com](mailto:billing-reporting@speechmatics.com).
 
 A compressed archive of the usage data can be retrieved via the Management API

@@ -12,6 +12,8 @@ The Speechmatics Virtual Appliance is supported on following hypervisors:
 - AWS EC2
 - Proxmox VE v8.0 and greater
 
+From version 6.4.0, the virtual appliance is built on Ubuntu 24.04 LTS with k3s v1.37.4.
+
 For the Virtual Appliance to operate as required, the underlying hypervisor host must meet the requirements and provide the Virtual Appliance the resource requirements defined below.
 
 :::info **Note**
@@ -29,6 +31,10 @@ The _minimum_ specifications for the Speechmatics Batch Virtual Appliance are:
 - 2 vCPUs
 - 8GB RAM
 - Up to 170GB hard disk space
+
+From virtual appliance 6.4.0, batch jobs run on one batch worker, and `worker_parallel` (default 8) sets how many run at once. Size the machine for that many concurrent jobs. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
+
+{/* TODO(DEL-38633): the per-stream tables below describe the per-job Kubernetes pods used up to 6.3.x. Replace them with batch worker sizing from 6.4.0 benchmarking. */}
 
 For each concurrent input stream using the Standard model the Appliance requires additional resources based on the requested features.
 
@@ -102,6 +108,10 @@ The _recommended_ specifications for the Speechmatics Realtime Virtual Appliance
 The above allows the maximum GPU throughput on either enhanced and or standard modes. 
 
 
+### Disk space for languages
+
+Disk use depends on the number of languages. Languages you add after deployment need extra space in `/opt/speechmatics/model-cache`, and removing a language does not free that space. See [Adding languages](/deployments/virtual-appliance/administration/adding-languages).
+
 ### Important message on IOPS
 
 Heavy usage of the Appliance at scale can sometimes result in very high usage of IO. If this is the case, we recommend increasing the maximum IOPs supported by your hardware to a value between 8,000-12,000. This is not necessary in all circumstances, but may result in better performance if you are running more than 10 concurrent workers. You should first upgrade the root disk. If you have an even greater number of workers, you may also need to upgrade the jobs disk.
@@ -127,6 +137,7 @@ How to change the maximum IOPS supported by your hardware is documented [here fo
 #### GPU
 
 - For running with a GPU, the requirements are the same as for the [GPU Container](/deployments/container/gpu-speech-to-text#system-requirements).
+- From virtual appliance 6.4.0, the GPU must support CUDA compute capability 7.5 or later. See [Hardware requirements for GPU](/deployments/virtual-appliance/administration/using-a-gpu#hardware-requirements-for-gpu).
 
 ### Host CPU info
 

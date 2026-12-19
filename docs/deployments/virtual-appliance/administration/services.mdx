@@ -21,6 +21,7 @@ This will respond with a json with summary information including,
 - `appliance_version` - the version of the appliance 
 - `appliance_variant` - the specific build and mode of the appliance 
 - `languages` - the list of languages installed in the appliance.
+- `batch_worker_status` - `batch` mode only, from 6.4.0: the state of the batch worker, `ready`, `not_ready` (starting or restarting) or `not_deployed`.
 
 <CodeBlock language="json">
 {`{
@@ -29,6 +30,19 @@ This will respond with a json with summary information including,
   "languages": [
     "en"
   ]
+}`}
+</CodeBlock>
+
+In `batch` mode, the response also includes the batch worker status:
+
+<CodeBlock language="json">
+{`{
+  "appliance_version": "${smVariables.latestApplianceVersion}",
+  "appliance_variant": "sm-batch-appliance-${smVariables.latestApplianceVersion}-xxxxxxx",
+  "languages": [
+    "en"
+  ],
+  "batch_worker_status": "ready"
 }`}
 </CodeBlock>
 
@@ -69,6 +83,8 @@ This will respond with a summary of the different components of the appliance an
   }
 }
 ```
+
+In `batch` mode, `batch_inference` also checks the batch worker, which transcribes every batch job from virtual appliance 6.4.0.
 
 ## Access logs
 
@@ -121,6 +137,19 @@ This cleanup process removes _all_ job data including processed transcriptions; 
 it is best to retrieve all processed transcription data to store externally before it is deleted.
 :::
 
+## Settings that restart the batch worker
+
+In `batch` mode, the following changes restart the batch worker. Jobs that are running on it are retried automatically, so they take longer to finish:
+
+- batch worker settings (`/v2/management/host/batch/worker`)
+- scaling mode (`/v2/management/host/scaling`)
+- GPU on/off and GPU configuration
+- usage reporting mode or proxy (`/v2/management/usagereporting`)
+- log level
+- adding, removing or reverting languages
+
+Make these changes at a quiet time.
+
 ## Troubleshooting
 
 There may be times unexpected behavior is observed with the Virtual Appliance.
@@ -128,7 +157,7 @@ If this is the case, the following should be performed/checked:
 
 - Check appliance health (see [Health](#health))
 - Check the license is valid (see [licensing](/deployments/virtual-appliance/installation/licensing))
-- Check the worker services are running
+- Check the batch worker is ready (`GET /v2/management/host/batch/worker`) or, in `realtime` mode, the realtime transcriber
 - Check the resources (CPU, memory & disk) to ensure they are not exhausted
 - Restart the Virtual Appliance
 - [Collect logs](#access-logs) and reach out to [Support](https://support.speechmatics.com).
@@ -172,9 +201,9 @@ WARNING ([5.5.675~1-0c22]:SetupMathLibrary():asrengine/asrengine.cc:356) Unable 
 
 Please consult the section on [System Requirements](/deployments/virtual-appliance/installation/system-requirements#virtual-appliance-system-requirements), and the optimization advice specific to your hypervisor.
 
-### Pending jobs
+### Queued jobs
 
-If jobs enter a pending state within Kubernetes, it may be that the machine doesn't currently have enough resources to schedule the job. Check the current number of running jobs, the job should begin to run once the running jobs complete and sufficient resources have been made available.
+The batch worker transcribes up to `worker_parallel` jobs at once (see [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode)). Other jobs wait in the queue and start as running jobs finish. If jobs wait longer than expected, check the batch worker with `GET /v2/management/host/batch/worker` (`status` should be `ready`), and check the [health](#health) endpoint.
 
 ### Jobs storage full
 

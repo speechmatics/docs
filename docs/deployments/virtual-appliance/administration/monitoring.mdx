@@ -120,6 +120,23 @@ Query results are limited to 1000 entries by default, and `series` and `labels` 
 
 ## Getting the logs for a specific job
 
+From virtual appliance 6.4.0, batch jobs no longer run in their own Kubernetes pods. Every job runs in the `batch-worker` pod. Search the batch worker's transcriber log for the job ID:
+
+```bash
+export LOKI_ADDR=https://${APPLIANCE_HOST}:3100/
+./logcli \
+  -o raw \
+  --username admin \
+  --password admin \
+  --tls-skip-verify \
+  --org-id=fake query --from="2026-12-13T10:00:00Z" \
+  '{instance=~"default/batch-worker-.*:transcriber"} |= "1o9islfv29"'
+```
+
+{/* TODO(DEL-38633): confirm on a 6.4.0 appliance the Loki instance label of the batch worker, its containers (transcriber, blobuploader), that its log lines carry the job ID, and that GET /v2/jobs/{id}/log still works for worker jobs. */}
+
+### Job logs on appliance 6.3 and earlier
+
 For a job with id `1o9islfv29`, first find which series this corresponds to:
 
 ```bash

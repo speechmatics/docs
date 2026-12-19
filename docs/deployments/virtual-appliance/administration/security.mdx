@@ -8,7 +8,7 @@ The Appliance is designed to be installed within your own security perimeter. It
 
 ## Overview
 
-The Appliance uses a Kubernetes architecture running on a customized Ubuntu machine. [AppArmor](https://gitlab.com/apparmor/apparmor/wikis/home/) default security policies are used to protect the OS and running applications on the Appliance.
+The Appliance uses a Kubernetes architecture running on a customized Ubuntu 24.04 LTS machine with k3s. [AppArmor](https://gitlab.com/apparmor/apparmor/wikis/home/) default security policies are used to protect the OS and running applications on the Appliance.
 
 Data on the Appliance (including audio and video data that is submitted via the Speech API, logs, and output transcripts) are encrypted on disk if the hypervisor is configured to manage at-rest encryption. The OVA you import
 is not encrypted by default if you require at-rest encryption you should follow the instructions specific to your hypervisor.
@@ -95,3 +95,15 @@ There are several firewall rules that may need to be enabled to ensure the commu
 
 [^2]: Jobs service only available in `batch` mode.
 [^1]: Websocket service only available in `realtime` mode.
+
+## Outbound connections
+
+The virtual appliance makes these outbound connections:
+
+| Destination | When | Port |
+|---|---|---|
+| `usage.speechmatics.com` | Online usage reporting only. Can go through a proxy, see [Using a proxy server](/deployments/virtual-appliance/installation/licensing#using-a-proxy-server). | 443 |
+| `<storage account>.blob.core.windows.net` | Only while you [add languages](/deployments/virtual-appliance/administration/adding-languages). Can go through a proxy. | 443 |
+| URLs in your jobs (`fetch_data`, notifications) | Only when a job uses them | As in the URL |
+
+From version 6.4.0, the appliance does not need access to a container registry.

@@ -5,3 +5,16 @@ description: Deploy Speechmatics to your own hardware.
 # Virtual Appliance
 
 Virtual appliances are pre-configured virtual machines that can be deployed to your own hardware. They are designed to be easy to use and manage, and are a great way to get started with Speechmatics.
+
+## What's new in virtual appliance 6.4.0
+
+- **Add languages after deployment.** Add languages to a running appliance, in `batch` and `realtime` mode, with `configure_languages.sh` or the Management API. The appliance downloads the models from Speechmatics model storage with short-lived, read-only credentials from Speechmatics Support, optionally through an HTTPS proxy. See [Adding languages](/deployments/virtual-appliance/administration/adding-languages).
+- **One batch worker.** Every batch job runs on one multi-language batch worker. `worker_parallel` sets how many jobs run at once. Batch jobs no longer run as separate Kubernetes Jobs, and there are no per-language batch images. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
+- **Synchronous batch API.** Add `wait=<seconds>` to a jobs request to wait for the job to finish instead of polling. See [Verify and go](/deployments/virtual-appliance/installation/verify-and-go#wait-for-a-batch-job-to-finish).
+- **Transcriber and GPU inference server 19.0.0.**
+- **New base platform:** Ubuntu 24.04 LTS and k3s v1.37.4.
+- **New install required.** There is no in-place upgrade from 6.3.x or earlier. See [Upgrading to 6.4.0](/deployments/virtual-appliance/installation/upgrading).
+
+Alignment is not supported on the virtual appliance.
+
+{/* TODO(DEL-38633): add the release date, and link the full 6.4.0 release notes once published (DEL-38647). */}

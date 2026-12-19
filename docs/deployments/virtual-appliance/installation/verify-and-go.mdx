@@ -74,6 +74,8 @@ Some features may appear with status `disabled` where they are not required by t
   }
 ```
 
+{/* TODO(DEL-38633): update the deployment name in this example for 6.4.0 (the vendored realtime transcriber deployment has a new name) and confirm the error message format, including the batch worker (batch-worker) error. */}
+
 The transcriber requires the appliance to be licensed before it can start, ensure the appliance is licensed, see [Licensing](/deployments/virtual-appliance/installation/licensing).
 
 #### Unhealthy storage
@@ -145,6 +147,31 @@ Where `${JOB_ID}` is the Job ID (ID field) that was returned when you submitted 
 curl -s -L -X 'GET' "http://${APPLIANCE_HOST}/v2/jobs/${JOB_ID}/transcript" \
    | jq
 ```
+
+#### Wait for a batch job to finish
+
+From virtual appliance 6.4.0, you can ask the appliance to wait for a job to finish instead of polling. Add `wait=<seconds>` to the request. The following request submits a job and waits up to 60 seconds for a plain-text transcript:
+
+```bash
+curl -s -L -X 'POST' \
+   "http://${APPLIANCE_HOST}/v2/jobs/?wait=60&format=txt" \
+   -F data_file=@{FILENAME} \
+   -F 'config={ "type": "transcription",
+         "transcription_config": { "language": "en" }
+      }'
+```
+
+The response is always `201`. With `wait`, it includes `status`: `done` if the job finished within the wait, with the transcript under a key named after `format` (`json-v2`, the default, `txt` or `srt`); `rejected` if the job was rejected; `created` if the wait ran out first.
+
+The following request waits up to 60 seconds for an existing job to finish:
+
+```bash
+curl -s -L -X 'GET' "http://${APPLIANCE_HOST}/v2/jobs/${JOB_ID}?wait=60" | jq
+```
+
+The response is `200` with the job in its current state. Repeat the request while the job is `running`. See [Synchronous transcription](/speech-to-text/batch/synchronous) for details.
+
+{/* TODO(DEL-38633): confirm the appliance caps `wait` at 60 seconds, that `format` and `status` on POST /v2/jobs are public on the appliance, and whether `wait` works on GET /v2/jobs/{id}/transcript. */}
 
 Under normal conditions, the job should take less than half the duration of the media file to process. So for example if you submit a MP3 file that is 60 minutes long, its transcription should be processed in less than 30 minutes. See the REST Speech API Guide for the list of language codes, how to use features of the API, the output formats that are supported, as well as more usage examples.
 

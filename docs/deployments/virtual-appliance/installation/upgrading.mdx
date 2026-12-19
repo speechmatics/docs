@@ -1,0 +1,68 @@
+---
+description: Replace a virtual appliance 6.3.x or earlier with a new 6.4.0 appliance, keeping your settings, transcripts and usage data.
+---
+
+# Upgrading to 6.4.0
+
+Virtual appliance 6.4.0 is installed as a **new virtual machine**. There is no in-place upgrade from 6.3.x or earlier, and no data or settings are carried over to the new appliance.
+
+Appliance 6.4.0 is built on a new base operating system (Ubuntu 24.04 LTS) and a newer jobs database, which cannot use the data of an earlier appliance.
+
+Plan the upgrade as a side-by-side replacement: deploy 6.4.0, configure it, move your traffic to it, then retire the old appliance.
+
+## Export data from the old appliance
+
+Nothing on the old appliance is migrated. Before you switch the old appliance off:
+
+1. **Collect your batch jobs.** Stop sending new jobs. Wait for running jobs to finish, then download every transcript you still need (`GET /v2/jobs/{id}/transcript`). Job IDs from the old appliance do not exist on the new one.
+2. **Export usage data (offline usage reporting only).** Export all usage since your last report with `GET /v1/export` and send it to Speechmatics, as described in [Offline usage reporting](/deployments/usage-reporting/offline#exporting-usage-data). With online usage reporting, there is nothing to export.
+3. **Record your settings**, so you can apply them again on the new appliance.
+
+The following settings are not carried over to the new appliance:
+
+| Setting | Where to read it on the old appliance | How to set it on 6.4.0 |
+|---|---|---|
+| License | Keep your license file | [Licensing](./licensing.mdx) |
+| Network configuration | The VM's network settings | [Network configuration](./network-config.mdx) |
+| SSL certificate and private key | Keep your certificate and key files | [SSL configuration](/deployments/virtual-appliance/administration/ssl-configuration) |
+| Management API password and transcription token | Your records | [Security](/deployments/virtual-appliance/administration/security) |
+| Usage reporting mode and proxy | Your records | [Licensing](./licensing.mdx#using-a-proxy-server) |
+| GPU enabled, realtime `max_streams` | `GET /v2/management/host/gpu`, `GET /v2/management/host/realtime/gpu/config` | [Using a GPU](/deployments/virtual-appliance/administration/using-a-gpu) |
+| Batch scaling mode | `GET /v2/management/host/scaling` | [Scaling](/deployments/virtual-appliance/administration/scaling) |
+| Language identification, job data cleanup interval | Your records | [Language identification](/deployments/virtual-appliance/administration/language-identification), [Services](/deployments/virtual-appliance/administration/services#job-artefacts-cleanup) |
+| Installed languages | `GET /v2/management/host/about` | [Adding languages](/deployments/virtual-appliance/administration/adding-languages) |
+| SSH keys and other changes made on the VM | Your records | Re-apply by hand |
+
+{/* TODO(DEL-38633): confirm whether a GET exists for the language identification settings, and whether the log level endpoint should be in the checklist. */}
+
+The batch GPU settings `primary_operating_point` and `max_jobs` do not need to be carried over: from 6.4.0 they no longer limit batch jobs. Set the batch worker's `worker_parallel` instead (see [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode)).
+
+## Get the 6.4.0 appliance
+
+Download the 6.4.0 OVA as described in [Download and import](./download-and-import.mdx). If you added languages to the old appliance, compare its `languages` list from `GET /v2/management/host/about` with the new appliance. You can add missing languages to the new appliance after deployment (see [Adding languages](/deployments/virtual-appliance/administration/adding-languages)).
+
+## Deploy and configure the 6.4.0 appliance
+
+1. Check the [system requirements](./system-requirements.mdx), then import the OVA.
+2. Apply the license, network, SSL, password and token, then the other settings you recorded.
+3. Add any languages that are missing.
+4. Run the checks in [Verify and go](./verify-and-go.mdx).
+5. Check the [behavior changes in 6.4.0](#behavior-changes-in-640) against your integration before you move production traffic.
+
+## Switch over and retire the old appliance
+
+Point your clients at the new appliance. Keep the old appliance until you have confirmed that the new one works and that you have everything you need from the old one, then delete it.
+
+## Behavior changes in 6.4.0
+
+Appliance 6.4.0 runs transcriber 19.0.0. Check these changes against your integration:
+
+- **Batch jobs run on one batch worker.** Batch jobs no longer run as separate Kubernetes Jobs, and there are no per-language batch images. `worker_parallel` (default 8) sets how many jobs run at once; other jobs wait in the queue. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
+- **Batch GPU configuration is deprecated.** `POST /v2/management/host/gpu/config` (`primary_operating_point`, `max_jobs`) no longer limits batch jobs.
+- **Adding languages uses model storage.** `configure_languages.sh` no longer pulls images from the container registry and no longer uses `CRICTL_AUTH` or `SM_DOCKER_PUBLIC`. See [Adding languages](/deployments/virtual-appliance/administration/adding-languages).
+- **Word replacements use RE2.** Regular expressions in `transcript_filtering_config.replacements` are matched with RE2. Patterns that use backreferences (`\1`), lookahead (`(?=...)`), `\u` escapes or a backslash before an ordinary letter (such as `\e`) are rejected with a config error.
+- **Batch request size.** Each form field of `POST /v2/jobs` (for example `config`) is limited to 1 MiB. This limits the size of a custom dictionary (`additional_vocab`).
+- **Realtime sessions that fall behind are ended.** A session that falls more than 1 MB of audio behind is ended with a `job_error`. A `ForceEndOfUtterance` sent before `RecognitionStarted` is a protocol error.
+- **Realtime file audio still works.** The appliance still accepts `audio_format` type `file`, so existing realtime clients keep working.
+
+{/* TODO(DEL-38633): confirm whether to document that `data_retention_config` in POST /v2/jobs is refused with 400 on the appliance. */}
