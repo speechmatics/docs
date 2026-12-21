@@ -117,6 +117,12 @@ test("missing .md: 404 Markdown with suggestions, search link and index", async 
   assert.equal(res.headers.get("content-type"), "text/markdown; charset=utf-8");
   const body = await res.text();
   assert.match(body, /^# Page not found/);
+  // The URL without .md: the request may not have used the suffix.
+  assert.ok(
+    body.includes(
+      "There is no page at https://docs.speechmatics.com/speech-to-text/realtime/diarization.\n",
+    ),
+  );
   assert.ok(body.includes("/speech-to-text/realtime/realtime-diarization.md"));
   assert.ok(
     body.includes(

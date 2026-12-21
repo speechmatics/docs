@@ -169,7 +169,10 @@ export function renderNotFound(path: string, suggestions: PageEntry[]) {
   const lines = [
     "# Page not found",
     "",
-    `There is no page at ${SITE}/${path}.md.`,
+    // No ".md": the request may have been for /<path> with Accept:
+    // text/markdown (rewritten here by middleware.ts), and this function can't
+    // tell which form was asked for.
+    `There is no page at ${SITE}/${path}.`,
     "",
   ];
   if (suggestions.length > 0) {
