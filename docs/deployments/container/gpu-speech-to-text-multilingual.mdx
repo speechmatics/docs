@@ -173,6 +173,10 @@ By default, the Realtime transcriber accepts one WebSocket connection at a time.
 
 CPU usage scales with the number of active sessions. Most memory is shared between sessions.
 
+#### Accepting raw audio only
+
+To refuse sessions that do not send raw audio, set `SM_RT_DISABLE_FILE_AUDIO` to `true`. See [Accepting raw audio only](/deployments/container/cpu-speech-to-text#accepting-raw-audio-only).
+
 ### Monitoring the server
 
 The inference server is based on [Nvidia's Triton architecture](https://developer.nvidia.com/nvidia-triton-inference-server) and as such
