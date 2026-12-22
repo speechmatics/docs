@@ -92,15 +92,17 @@ It returns the passages that best match the query, most relevant first, each wit
 
 Send `Accept: text/markdown` to get Markdown instead. The same search is also served at `https://docs.speechmatics.com/.well-known/search?q={query}`, which returns Markdown by default.
 
-Examples:
+Example:
 
-- [How do I enable speaker diarization in realtime transcription?](https://docs.speechmatics.com/retrieve?q=How+do+I+enable+speaker+diarization+in+realtime+transcription%3F&src=ai-tools)
-- [Which languages does Melia 1 support?](https://docs.speechmatics.com/retrieve?q=Which+languages+does+Melia+1+support%3F&src=ai-tools)
+```bash
+curl -G https://docs.speechmatics.com/retrieve \
+  --data-urlencode "q=How do I enable speaker diarization in realtime transcription?"
+```
 
 Optional parameters help us improve these docs:
 
 - `agent`: the AI product the request comes from, such as `claude-code`, `cursor` or `chatgpt`.
-- `jtb`: one sentence on what you're building, for example `A Node.js app that transcribes live support calls`.
+- `jtb`: one sentence on what you're building, for example `A Node.js app that transcribes live support calls`. Leave out names, credentials and personal data.
 
 ```
 GET https://docs.speechmatics.com/retrieve?q={query}&agent={agent}&jtb={jtb}

@@ -5,13 +5,14 @@
 // real 404 with a short Markdown body: up to three pages from llms.txt whose
 // title, URL or description match words in the requested path, a ready-made
 // search link, and the index. Extensionless requests that ask for Markdown
-// are redirected to /<path>.md by middleware.ts, so they end up here too.
+// are rewritten to /<path>.md by middleware.ts, so they end up here too.
 //
 // Query params:
 //   path  the requested path without ".md", from the rewrite
 //
 // One JSON log line per request (event "not_found"). No IP addresses.
 
+import { namesMarkdown } from "../src/accept";
 import { LLMS_TXT_URL, SITE, searchLink } from "../src/agent-instructions";
 
 const MAX_PATH_LENGTH = 300;
@@ -168,7 +169,10 @@ export function renderNotFound(path: string, suggestions: PageEntry[]) {
   const lines = [
     "# Page not found",
     "",
-    `There is no page at ${SITE}/${path}.md.`,
+    // No ".md": the request may have been for /<path> with Accept:
+    // text/markdown (rewritten here by middleware.ts), and this function can't
+    // tell which form was asked for.
+    `There is no page at ${SITE}/${path}.`,
     "",
   ];
   if (suggestions.length > 0) {
@@ -225,9 +229,7 @@ export async function handleNotFound(
   const suggestions = suggest(path, pages);
 
   const accept = request.headers.get("accept") ?? "";
-  const type = accept.toLowerCase().includes("text/markdown")
-    ? "text/markdown"
-    : "text/plain";
+  const type = namesMarkdown(accept) ? "text/markdown" : "text/plain";
 
   deps.log(
     JSON.stringify({

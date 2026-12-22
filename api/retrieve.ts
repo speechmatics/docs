@@ -6,8 +6,8 @@
 //
 // Query params:
 //   q       (required) the question; forwarded to the worker unchanged
-//   src     (optional) where the link was published (page, html, llms, 404,
-//           ai-tools; see src/agent-instructions.ts); logged only
+//   src     (optional) where the link was published (only the Markdown 404
+//           page sets it; see src/agent-instructions.ts); logged only
 //   format  (optional) json or md; overrides the Accept header
 //   agent   (optional) the calling agent's name, e.g. claude-code; logged only
 //   jtb     (optional) one sentence on the user's job-to-be-done; logged only
@@ -19,9 +19,12 @@
 // Markdown is sent as text/markdown only when the Accept header names it, and
 // as text/plain otherwise: Codex fails on text/markdown responses.
 //
-// Known web crawlers get a 403 without a Kapa query (see isCrawler).
+// Known web crawlers get a 403 without a Kapa query (see isCrawler). The log
+// also records agent_from_ua, the tool guessed from the User-Agent header.
 //
 // One JSON log line per request (see LogEntry). No IP addresses or keys.
+
+import { acceptQuality, namesMarkdown } from "../src/accept";
 
 export const UPSTREAM_URL = "https://speechmatics.kapa-retrieval.workers.dev/";
 export const SITE_ORIGIN = "https://docs.speechmatics.com";
@@ -49,15 +52,50 @@ const UNAVAILABLE_ERROR =
 const CRAWLER_ERROR =
   "Search results are not for crawling. Use https://docs.speechmatics.com/llms.txt to index these docs.";
 
-// Crawlers that index the web. Each search costs a Kapa query, and the example
-// search links in the docs would otherwise be crawled. User-driven fetchers
+// Crawlers that index the web. Each search costs a Kapa query, and search URLs
+// found in the docs would otherwise be crawled. User-driven fetchers
 // (ChatGPT-User, Claude-User, Perplexity-User) act for a person and are not
-// listed. static/robots.txt also asks the main crawlers not to request it.
+// listed, and neither are agent-readiness scanners (OraBot, isitagentready).
+// static/robots.txt also asks the main crawlers not to request it.
 const CRAWLER_UA =
-  /\b(GPTBot|OAI-SearchBot|ClaudeBot|Claude-SearchBot|CCBot|Googlebot|bingbot|PerplexityBot|Amazonbot|Applebot|Bytespider|meta-externalagent|DuckDuckBot|YandexBot|Baiduspider|AhrefsBot|SemrushBot)\b/i;
+  /\b(GPTBot|OAI-SearchBot|ClaudeBot|Claude-SearchBot|CCBot|Googlebot|GoogleOther|bingbot|PerplexityBot|Amazonbot|Applebot|Bytespider|meta-externalagent|DuckDuckBot|YandexBot|Baiduspider|AhrefsBot|SemrushBot|MJ12bot|ShapBot|SpiceHarvester|zedsearch-bot|Algolia Crawler)\b|\bPGB\/\d/i;
+
+// Baiduspider retries a 403 at once with this exact user agent, Chrome 48 on
+// Windows 10 (WOW64): a 2016 browser version that real visitors no longer use.
+const DISGUISED_CRAWLER_UA =
+  "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36";
 
 export function isCrawler(userAgent: string | null): boolean {
-  return userAgent != null && CRAWLER_UA.test(userAgent);
+  if (userAgent == null) return false;
+  return (
+    CRAWLER_UA.test(userAgent) || userAgent.trim() === DISGUISED_CRAWLER_UA
+  );
+}
+
+// Best guess at the calling tool from the User-Agent header, logged as
+// agent_from_ua so calls can be counted by tool even when they don't send
+// agent. First match wins, so specific patterns come before general ones.
+const AGENT_UA_PATTERNS: [RegExp, string][] = [
+  [/\bclaude-code\b/i, "claude-code"],
+  [/\bClaude-User\b/i, "claude"],
+  [/\bClaude\/[\d.]+.*\bElectron\//, "claude-desktop"],
+  [/\bChatGPT-User\b/i, "chatgpt"],
+  [/\bOpenCode-User\b|\bopencode\//i, "opencode"],
+  [/\bPerplexity-User\b/i, "perplexity"],
+  [/\bMistralAI-User\b/i, "mistral"],
+  [/\bCursor\//, "cursor"],
+  [/\bcopilot\b/i, "copilot"],
+  [/^curl\//i, "curl"],
+  [/\bpython-requests\b|\bpython-httpx\b|\baiohttp\b/i, "python"],
+  [/\bundici\b|\baxios\b|^node\b/i, "node"],
+];
+
+export function agentFromUserAgent(userAgent: string | null): string | null {
+  if (!userAgent) return null;
+  for (const [pattern, name] of AGENT_UA_PATTERNS) {
+    if (pattern.test(userAgent)) return name;
+  }
+  return null;
 }
 
 export type Endpoint = "retrieve" | "well-known";
@@ -72,6 +110,7 @@ export interface LogEntry {
   src: string | null;
   agent: string | null;
   jtb: string | null;
+  agent_from_ua: string | null;
   user_agent: string | null;
   status: number;
   result_count: number | null;
@@ -142,18 +181,23 @@ export function chooseFormat(
   const format = params.get("format")?.trim().toLowerCase();
   if (format === "json") return "json";
   if (format === "md" || format === "markdown") return "markdown";
-  const a = accept.toLowerCase();
-  if (a.includes("text/markdown")) return "markdown";
-  if (endpoint === "well-known" && !a.includes("application/json")) {
+  // Markdown when the client names it at least as highly as JSON. The
+  // well-known endpoint defaults to Markdown unless JSON is named.
+  const markdown = acceptQuality(accept, "text/markdown", true);
+  if (markdown > 0 && markdown >= acceptQuality(accept, "application/json")) {
+    return "markdown";
+  }
+  if (
+    endpoint === "well-known" &&
+    acceptQuality(accept, "application/json", true) === 0
+  ) {
     return "markdown";
   }
   return "json";
 }
 
 function markdownHeaders(accept: string) {
-  const type = accept.toLowerCase().includes("text/markdown")
-    ? "text/markdown"
-    : "text/plain";
+  const type = namesMarkdown(accept) ? "text/markdown" : "text/plain";
   return { "Content-Type": `${type}; charset=utf-8`, ...CORS_HEADERS };
 }
 
@@ -173,7 +217,9 @@ export function markdownSourceUrl(sourceUrl: string): string {
 }
 
 export function renderMarkdown(q: string, results: Result[]): string {
-  const header = `# Search results for "${q.replace(/\s+/g, " ").trim()}"\n\n`;
+  // "# Search results for:" marks the body as search results for scanners
+  // such as isitagentready (Cloudflare Search for Agents).
+  const header = `# Search results for: ${q.replace(/\s+/g, " ").trim()}\n\n`;
   if (results.length === 0) {
     return `${header}No results. Try different words, or browse the index of all pages: ${SITE_ORIGIN}/llms.txt\n`;
   }
@@ -270,6 +316,10 @@ export async function handleRetrieve(
     }
   }
 
+  const userAgent = sanitize(
+    request.headers.get("user-agent"),
+    MAX_USER_AGENT_LENGTH,
+  );
   const entry: LogEntry = {
     event: "retrieve",
     timestamp: new Date(started).toISOString(),
@@ -279,10 +329,10 @@ export async function handleRetrieve(
     src: sanitize(params.get("src"), MAX_SRC_LENGTH),
     agent: sanitize(params.get("agent"), MAX_AGENT_LENGTH),
     jtb: sanitize(params.get("jtb"), MAX_JTB_LENGTH),
-    user_agent: sanitize(
-      request.headers.get("user-agent"),
-      MAX_USER_AGENT_LENGTH,
-    ),
+    // Guessed from the truncated header, so a huge User-Agent can't make the
+    // patterns slow.
+    agent_from_ua: agentFromUserAgent(userAgent),
+    user_agent: userAgent,
     status,
     result_count: resultCount,
     duration_ms: deps.now() - started,
