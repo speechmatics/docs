@@ -38,6 +38,8 @@ import {
   llmsSection,
   sha256Digest,
 } from "./add-agent-instructions";
+import { checkMarkdownSections } from "./redirects/check-redirects";
+import { markdownSections } from "./redirects/markdown-sections";
 
 const LLMS = `# Speechmatics Docs
 
@@ -262,6 +264,47 @@ test("section aliases redirect to the flat Markdown file without catching other 
   }
   assert.equal(redirect("/index.md"), undefined);
   assert.equal(redirect("/unknown/index.md"), undefined);
+});
+
+const sectionRoutes = markdownSections.map((section) => `${section}/`);
+
+test("the build catches missing and stale sections but ignores the root and ordinary pages", () => {
+  const paths = ["/", "/new-page", ...sectionRoutes];
+  checkMarkdownSections(paths, redirects);
+  assert.throws(
+    () => checkMarkdownSections([...paths, "/new-section/"], redirects),
+    /new-section.*markdown-sections/,
+  );
+  assert.throws(
+    () =>
+      checkMarkdownSections(
+        paths.filter((p) => p !== "/api-ref/"),
+        redirects,
+      ),
+    /api-ref.*markdown-sections/,
+  );
+});
+
+test("the build rejects missing, misdirected or temporary Markdown aliases", () => {
+  const source = "/deployments/on-device/gpu/.md";
+  const others = redirects.filter((rule) => rule.source !== source);
+  for (const rules of [
+    others,
+    [...others, { source, destination: "/wrong.md", permanent: true }],
+    [
+      ...others,
+      {
+        source,
+        destination: "/deployments/on-device/gpu.md",
+        permanent: false,
+      },
+    ],
+  ]) {
+    assert.throws(
+      () => checkMarkdownSections(sectionRoutes, rules),
+      /gpu\/\.md.*sync-redirects/,
+    );
+  }
 });
 
 test("markdownPath maps page URLs to their .md file", () => {

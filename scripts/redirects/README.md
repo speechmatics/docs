@@ -17,5 +17,5 @@ Note: In the future the structure of this site may change too, in which case we'
 
 - `sync-redirects.ts` Reads the above data files and generates a `redirects` entry in `vercel.json` so that every redirected route has a valid up-to-date destination.
   Note: it flattens redirects, so if `/introduction` -> `/`, and `/en/welcome` -> `/introduction`, then `/en/welcome` -> `/`.
-- `check-redirects.ts` is called in the `postBuild` step in Docusaurus, ensuring every redirect destination does get built as a valid page.
+- Docusaurus runs `check-redirects.ts` during `postBuild`. In addition to checking legacy routes, it compares non-root routes ending in `/` with `markdown-sections.ts` and checks both permanent aliases in `vercel.json`. When adding, moving or removing a section, update the list and run `npm run sync-redirects`.
 

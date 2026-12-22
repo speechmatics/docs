@@ -1,7 +1,7 @@
 // Section indexes are published as /section.md. Keep both the nested index
 // URL used by clients and the /.md links emitted by older builds working.
 // Only redirect known sections so /index.md and genuine misses are untouched.
-const sections = [
+export const markdownSections = [
   "/api-ref",
   "/deployments",
   "/deployments/kubernetes",
@@ -16,7 +16,7 @@ const sections = [
   "/speech-to-text/agent-stt",
 ];
 
-export const markdownSectionRedirects = sections.flatMap((section) =>
+export const markdownSectionRedirects = markdownSections.flatMap((section) =>
   ["index.md", ".md"].map((file) => ({
     source: `${section}/${file}`,
     destination: `${section}.md`,
