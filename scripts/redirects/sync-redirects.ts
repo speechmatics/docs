@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vercelJSON from "../../vercel.json" with { type: "json" };
 import { normalizePath } from "./check-redirects";
+import { markdownSectionRedirects } from "./markdown-sections";
 import oldRedirects from "./old-redirects.json" with { type: "json" };
 import redirects from "./redirects.json" with { type: "json" };
 import superOldRedirects from "./super-old-redirects.json" with {
@@ -22,8 +23,7 @@ const vercelRedirects: VercelRedirect[] = [];
 
 const newRedirectLookup = new Map<string, string>();
 
-// Add newest redirects from redirects.json
-for (const redirect of redirects) {
+for (const redirect of [...redirects, ...markdownSectionRedirects]) {
   vercelRedirects.push({
     ...redirect,
     source: normalizePath(redirect.source),

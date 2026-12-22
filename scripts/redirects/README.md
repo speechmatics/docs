@@ -4,6 +4,7 @@ The scripts and JSON files in this folder are here to prevent broken links, init
 
 ## Data files
 
+- `markdown-sections.ts` lists the public section pages that have flat Markdown files. When adding a section such as `/api-ref/`, add its path without the trailing slash and run `npm run sync-redirects`. The Markdown generator links to `/api-ref.md`, and Vercel redirects both `/api-ref/index.md` and `/api-ref/.md` there.
 - `old-redirects.json` Maps live URLs from the old site at time of migration to this site
 - `super-old-redirects.json` Handles the redirects that the previous site was itself handling
 - `tagged-redirects.ts` Is an extension of `super-old-redirects.json` handling redirects from tagged version pages (i.e. super old release notes)
