@@ -15,6 +15,7 @@ import {
   suggest,
 } from "../api/not-found";
 import middleware, { markdownPath, wantsMarkdown } from "../middleware";
+import { remarkSectionLinks } from "../plugins/markdown-section-links";
 import { acceptQuality } from "../src/accept";
 import {
   APIS,
@@ -29,6 +30,7 @@ import {
   skillMarkdown,
   skillsIndex,
 } from "../src/well-known";
+import { redirects } from "../vercel.json" with { type: "json" };
 import {
   PAGE_NOTE_START,
   annotatePage,
@@ -36,6 +38,8 @@ import {
   llmsSection,
   sha256Digest,
 } from "./add-agent-instructions";
+import { checkMarkdownSections } from "./redirects/check-redirects";
+import { markdownSections } from "./redirects/markdown-sections";
 
 const LLMS = `# Speechmatics Docs
 
@@ -206,6 +210,101 @@ test("annotatePage adds front matter and the note once", () => {
     /\]\(https:\/\/docs\.speechmatics\.com\/retrieve\?/,
   );
   assert.equal(annotatePage(once), once, "idempotent");
+});
+
+test("Markdown section links keep their query and fragment without changing code or unrelated URLs", () => {
+  const urls = [
+    "/api-ref/.md",
+    "/deployments/.md#cloud",
+    "/integrations-and-sdks/livekit/index.md?tab=stt#setup",
+    "/index.md",
+    "/api-ref.md",
+    "/unknown/.md",
+    "https://example.com/api-ref/.md",
+  ];
+  const links = urls.map((url) => ({
+    type: "link" as const,
+    url,
+    children: [],
+  }));
+  const code = {
+    type: "inlineCode" as const,
+    value: "[Example](/api-ref/.md)",
+  };
+  const transform = remarkSectionLinks();
+  transform({
+    type: "root",
+    children: [{ type: "paragraph", children: [...links, code] }],
+  });
+  assert.deepEqual(
+    links.map((link) => link.url),
+    [
+      "/api-ref.md",
+      "/deployments.md#cloud",
+      "/integrations-and-sdks/livekit.md?tab=stt#setup",
+      ...urls.slice(3),
+    ],
+  );
+  assert.equal(code.value, "[Example](/api-ref/.md)");
+});
+
+test("section aliases redirect to the flat Markdown file without catching other pages", () => {
+  const redirect = (path: string) => redirects.find((r) => r.source === path);
+  for (const section of [
+    "/api-ref",
+    "/deployments",
+    "/deployments/on-device/gpu",
+  ]) {
+    for (const suffix of ["/index.md", "/.md"]) {
+      const rule = redirect(section + suffix);
+      assert.equal(rule?.destination, `${section}.md`, section + suffix);
+      assert.equal(rule?.permanent, true);
+    }
+    assert.equal(redirect(`${section}.md`), undefined);
+  }
+  assert.equal(redirect("/index.md"), undefined);
+  assert.equal(redirect("/unknown/index.md"), undefined);
+});
+
+const sectionRoutes = markdownSections.map((section) => `${section}/`);
+
+test("the build catches missing and stale sections but ignores the root and ordinary pages", () => {
+  const paths = ["/", "/new-page", ...sectionRoutes];
+  checkMarkdownSections(paths, redirects);
+  assert.throws(
+    () => checkMarkdownSections([...paths, "/new-section/"], redirects),
+    /new-section.*markdown-sections/,
+  );
+  assert.throws(
+    () =>
+      checkMarkdownSections(
+        paths.filter((p) => p !== "/api-ref/"),
+        redirects,
+      ),
+    /api-ref.*markdown-sections/,
+  );
+});
+
+test("the build rejects missing, misdirected or temporary Markdown aliases", () => {
+  const source = "/deployments/on-device/gpu/.md";
+  const others = redirects.filter((rule) => rule.source !== source);
+  for (const rules of [
+    others,
+    [...others, { source, destination: "/wrong.md", permanent: true }],
+    [
+      ...others,
+      {
+        source,
+        destination: "/deployments/on-device/gpu.md",
+        permanent: false,
+      },
+    ],
+  ]) {
+    assert.throws(
+      () => checkMarkdownSections(sectionRoutes, rules),
+      /gpu\/\.md.*sync-redirects/,
+    );
+  }
 });
 
 test("markdownPath maps page URLs to their .md file", () => {

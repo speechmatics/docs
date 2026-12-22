@@ -5,6 +5,7 @@ import { cyan, cyanDark, gray, grayDark } from "@radix-ui/colors";
 import katex from "rehype-katex";
 import math from "remark-math";
 import { checkRedirectsPlugin } from "./plugins/check-redirects";
+import { remarkSectionLinks } from "./plugins/markdown-section-links";
 import { sourceLoaderPlugin } from "./plugins/source-loader";
 import { prismTheme } from "./prism-theme";
 import { sidebarItemsGenerator } from "./sidebar-generator";
@@ -202,6 +203,7 @@ const config: Config = {
         content: {
           includePages: true,
           enableLlmsFullTxt: true, // Optional: generates llms-full.txt
+          remarkPlugins: [remarkSectionLinks],
         },
       },
     ],

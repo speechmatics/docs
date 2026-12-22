@@ -322,6 +322,126 @@
       "permanent": true
     },
     {
+      "source": "/api-ref/index.md",
+      "destination": "/api-ref.md",
+      "permanent": true
+    },
+    {
+      "source": "/api-ref/.md",
+      "destination": "/api-ref.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/index.md",
+      "destination": "/deployments.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/.md",
+      "destination": "/deployments.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/kubernetes/index.md",
+      "destination": "/deployments/kubernetes.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/kubernetes/.md",
+      "destination": "/deployments/kubernetes.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/on-device/index.md",
+      "destination": "/deployments/on-device.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/on-device/.md",
+      "destination": "/deployments/on-device.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/on-device/gpu/index.md",
+      "destination": "/deployments/on-device/gpu.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/on-device/gpu/.md",
+      "destination": "/deployments/on-device/gpu.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/usage-reporting/index.md",
+      "destination": "/deployments/usage-reporting.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/usage-reporting/.md",
+      "destination": "/deployments/usage-reporting.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/virtual-appliance/index.md",
+      "destination": "/deployments/virtual-appliance.md",
+      "permanent": true
+    },
+    {
+      "source": "/deployments/virtual-appliance/.md",
+      "destination": "/deployments/virtual-appliance.md",
+      "permanent": true
+    },
+    {
+      "source": "/integrations-and-sdks/index.md",
+      "destination": "/integrations-and-sdks.md",
+      "permanent": true
+    },
+    {
+      "source": "/integrations-and-sdks/.md",
+      "destination": "/integrations-and-sdks.md",
+      "permanent": true
+    },
+    {
+      "source": "/integrations-and-sdks/livekit/index.md",
+      "destination": "/integrations-and-sdks/livekit.md",
+      "permanent": true
+    },
+    {
+      "source": "/integrations-and-sdks/livekit/.md",
+      "destination": "/integrations-and-sdks/livekit.md",
+      "permanent": true
+    },
+    {
+      "source": "/integrations-and-sdks/pipecat/index.md",
+      "destination": "/integrations-and-sdks/pipecat.md",
+      "permanent": true
+    },
+    {
+      "source": "/integrations-and-sdks/pipecat/.md",
+      "destination": "/integrations-and-sdks/pipecat.md",
+      "permanent": true
+    },
+    {
+      "source": "/speech-to-text/index.md",
+      "destination": "/speech-to-text.md",
+      "permanent": true
+    },
+    {
+      "source": "/speech-to-text/.md",
+      "destination": "/speech-to-text.md",
+      "permanent": true
+    },
+    {
+      "source": "/speech-to-text/agent-stt/index.md",
+      "destination": "/speech-to-text/agent-stt.md",
+      "permanent": true
+    },
+    {
+      "source": "/speech-to-text/agent-stt/.md",
+      "destination": "/speech-to-text/agent-stt.md",
+      "permanent": true
+    },
+    {
       "source": "/jobsapi",
       "destination": "/api-ref/batch/create-a-new-job",
       "permanent": true
