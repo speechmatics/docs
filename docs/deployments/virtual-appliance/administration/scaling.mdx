@@ -16,78 +16,100 @@ Most deployments do not need to change these defaults. The Management API settin
 
 ### Batch mode
 
-From virtual appliance 6.4.0, every batch job runs on one batch worker. The batch worker handles every installed language and transcribes several jobs at once. Jobs above that number wait in the queue until a running job finishes.
+From virtual appliance 6.4.0, every batch job runs on one batch worker. The batch worker handles every installed language and runs several engines at once. A job uses one engine, and a long job can use several. Jobs that cannot start yet wait in the queue.
 
-#### Number of batch jobs at once
+#### Batch worker settings
 
-`worker_parallel` sets how many batch jobs the batch worker transcribes at once. The appliance sets it from its hardware at start-up (see [Capacity defaults](#capacity-defaults)), and the value can be from 1 to 64. The limit applies on GPU and CPU appliances.
+The `/v2/management/host/batch/worker` endpoint reads (`GET`) and changes (`POST`) the following settings:
+
+| Setting | Meaning | Values |
+| ------- | ------- | ------ |
+| `worker_parallel` | Number of engines the batch worker runs at once. This is not the number of jobs. | 1-64 |
+| `max_parallel` | Most engines one job can use. New appliances default to 1. | 1-4 |
+| `audio_split_sec` | Seconds of audio per extra engine. | 60-3600 (default 300) |
+
+The appliance sets `worker_parallel` from its hardware at start-up (see [Capacity defaults](#capacity-defaults)). The limit applies on GPU and CPU appliances.
 
 The following request returns the batch worker settings:
 
 ```bash
+# Read the batch worker settings and status
 curl -sSL -u admin:admin -X 'GET' \
   "http://${APPLIANCE_HOST}/v2/management/host/batch/worker"
 ```
+
+The response contains the settings and the worker `status`. The values in your appliance may differ from this example:
 
 ```json
 {
   "worker_parallel": 8,
   "max_parallel": 1,
+  "audio_split_sec": 300,
   "status": "ready"
 }
 ```
 
-- `worker_parallel` - number of batch jobs transcribed at once. The example shows 8; your appliance may show another value.
-- `max_parallel` - the most parts one job is split into, set by the scaling mode (1 for `simple`, 4 for `adaptive`).
-- `status` - `ready`, `not_ready` (starting or restarting) or `not_deployed`.
+`status` is `ready`, `not_ready` (starting or restarting) or `not_deployed`.
 
-The following request sets `worker_parallel` to 12:
+The `POST` fields are optional, and a setting you omit is unchanged. The following request sets `worker_parallel` to 12 and `max_parallel` to 4:
 
 ```bash
+# audio_split_sec is omitted, so it stays unchanged
 curl -sSL -u admin:admin -X 'POST' \
   "http://${APPLIANCE_HOST}/v2/management/host/batch/worker" \
   -H 'Content-Type: application/json' \
-  -d '{"worker_parallel": 12}'
+  -d '{"worker_parallel": 12, "max_parallel": 4}'
 ```
 
-Values outside 1-64 are refused with `400`.
+`worker_parallel` values outside 1-64 are refused with `400`.
 
 Only override `worker_parallel` if the default does not suit your audio. On a GPU appliance, the limit is usually GPU memory and throughput; on a CPU appliance, it is the number of CPU cores and the memory.
 
 {/* TODO(DEL-38633): add the worker_parallel default per hardware from 6.4.0 benchmarking (DEL-38687, DEL-38688). */}
 
 :::info **Note**
-Changing `worker_parallel` restarts the batch worker. Jobs that were running on it are retried automatically.
+Changing the batch worker settings restarts the batch worker. Jobs that were running on it are retried automatically.
 :::
 
-#### Batch scaling mode
+#### Engines per job
 
-The scaling mode sets whether a long file is split into parts that are transcribed in parallel. `scaling_mode` can take two values:
+The number of engines a job uses depends on the length of its file:
 
-- `simple` - each job is transcribed as one part.
-- `adaptive` - a long file is split into up to 4 parts, depending on its length. Adaptive mode is only available if the node has at least 4 cores.
+`engines = min(floor(length / audio_split_sec), max_parallel)`, and at least 1.
+
+With `audio_split_sec` set to 300, the number of engines is:
+
+| File length     | `max_parallel` 1 | `max_parallel` 2 | `max_parallel` 4 |
+| --------------- | ---------------- | ---------------- | ---------------- |
+| Under 600 s     | 1                | 1                | 1                |
+| 600-899 s       | 1                | 2                | 2                |
+| 900-1199 s      | 1                | 2                | 3                |
+| 1200 s and over | 1                | 2                | 4                |
+
+#### Batch scaling mode (deprecated)
+
+The batch scaling mode (`POST /v2/management/host/scaling`) is deprecated from virtual appliance 6.4.0. Set `max_parallel` with the [batch worker settings](#batch-worker-settings) instead.
+
+The endpoint still works, and each `scaling_mode` value corresponds to a `max_parallel` value:
+
+| `scaling_mode` | `max_parallel` |
+| -------------- | -------------- |
+| `simple`       | 1              |
+| `adaptive`     | 4              |
+
+Adaptive mode is only available if the node has at least 4 cores. Changing the scaling mode restarts the batch worker.
 
 The following request sets the scaling mode:
 
 ```bash
+# Deprecated: "simple" corresponds to max_parallel 1
 curl -sSL -u admin:admin -X 'POST' \
   "http://${APPLIANCE_HOST}/v2/management/host/scaling" \
   -d '{"scaling_mode": "simple"}'
 ```
 
-{/* TODO(DEL-38633): confirm the adaptive split rule on the batch worker (300-second segments?) and whether the length/parts table below still applies in 6.4.0. */}
-
-| Length in Seconds | Parts |
-| ----------------: | ---- |
-|      0 < s &le; 300 | 1    |
-|    300 < s &le; 600 | 2    |
-|    600 < s &le; 900 | 3    |
-|    900 < s &le; max | 4    |
-
-Changing the scaling mode restarts the batch worker. Jobs that were running on it are retried automatically.
-
 :::info **Note**
-From 6.4.0, the batch GPU configuration (`max_jobs`, `primary_operating_point`) no longer limits batch jobs; `worker_parallel` does. See [GPU configuration](/deployments/virtual-appliance/administration/using-a-gpu#gpu-configuration).
+From 6.4.0, the batch GPU configuration (`max_jobs`, `primary_operating_point`) no longer limits batch jobs; `worker_parallel` limits the engines that run at once. See [GPU configuration](/deployments/virtual-appliance/administration/using-a-gpu#gpu-configuration).
 :::
 
 ### Realtime mode

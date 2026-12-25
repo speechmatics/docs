@@ -32,9 +32,11 @@ The _minimum_ specifications for the Speechmatics Batch Virtual Appliance are:
 - 8GB RAM
 - Up to 170GB hard disk space
 
-From virtual appliance 6.4.0, batch jobs run on one batch worker, and `worker_parallel` sets how many run at once. The appliance sets `worker_parallel` from the vCPUs, memory and GPU it detects at start-up. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
+From virtual appliance 6.4.0, batch jobs run on one batch worker, and `worker_parallel` sets how many engines it runs at once. A long job can use several engines. The appliance sets `worker_parallel` from the vCPUs, memory and GPU it detects at start-up. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
 
 {/* TODO(DEL-38633): the per-stream tables below describe the per-job Kubernetes pods used up to 6.3.x. Replace them with batch worker sizing from 6.4.0 benchmarking. */}
+
+The `Scaling Mode` column in the following tables refers to the [batch scaling mode](/deployments/virtual-appliance/administration/scaling#batch-scaling-mode-deprecated), which is deprecated from 6.4.0.
 
 For each concurrent input stream using the Standard model the Appliance requires additional resources based on the requested features.
 

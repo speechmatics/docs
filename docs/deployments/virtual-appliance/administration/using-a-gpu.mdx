@@ -96,7 +96,7 @@ To help protect the performance of the GPU, configuration options for the GPU ha
 ### Batch mode
 
 :::warning
-`POST /v2/management/host/gpu/config` is deprecated. From virtual appliance 6.4.0, the batch worker's `worker_parallel` setting limits how many batch jobs run at once, on GPU and CPU-only appliances. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode). Changing the GPU configuration restarts the batch worker.
+`POST /v2/management/host/gpu/config` is deprecated. From virtual appliance 6.4.0, the batch worker's `worker_parallel` setting limits how many engines run at once, on GPU and CPU-only appliances. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode). Changing the GPU configuration restarts the batch worker.
 
 The rest of this section applies to appliance 6.3.x and earlier.
 :::
@@ -155,7 +155,7 @@ These values would typically be optimised for max throughput, i.e. how many hour
   - `max_jobs` - 28
 
 :::info **Note**
-When scaling mode is set to adaptive, depending on the file length, one job may be split up into 4 or more `simple` jobs (i.e., a job that uses a single thread) (see [Scaling](/deployments/virtual-appliance/administration/scaling))
+When scaling mode is set to adaptive, depending on the file length, one job may be split up into 4 or more `simple` jobs (i.e., a job that uses a single thread)
 the `max_jobs` above refers to these `simple` jobs before `adaptive` scaling is applied.
 :::
 

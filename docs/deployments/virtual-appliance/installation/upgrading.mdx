@@ -28,7 +28,7 @@ The following settings are not carried over to the new appliance:
 | Management API password and transcription token | Your records | [Security](/deployments/virtual-appliance/administration/security) |
 | Usage reporting mode and proxy | Your records | [Licensing](./licensing.mdx#using-a-proxy-server) |
 | GPU enabled, realtime `max_streams` | `GET /v2/management/host/gpu`, `GET /v2/management/host/realtime/gpu/config` | [Using a GPU](/deployments/virtual-appliance/administration/using-a-gpu) |
-| Batch scaling mode | `GET /v2/management/host/scaling` | [Scaling](/deployments/virtual-appliance/administration/scaling) |
+| Batch scaling mode | `GET /v2/management/host/scaling` | Set `max_parallel`: 1 for `simple`, 4 for `adaptive` ([Scaling](/deployments/virtual-appliance/administration/scaling#batch-scaling-mode-deprecated)). New appliances default to 1 |
 | Language identification, job data cleanup interval | Your records | [Language identification](/deployments/virtual-appliance/administration/language-identification), [Services](/deployments/virtual-appliance/administration/services#job-artefacts-cleanup) |
 | Installed languages | `GET /v2/management/host/about` | [Adding languages](/deployments/virtual-appliance/administration/adding-languages) |
 | SSH keys and other changes made on the VM | Your records | Re-apply by hand |
@@ -57,8 +57,9 @@ Point your clients at the new appliance. Keep the old appliance until you have c
 
 Appliance 6.4.0 runs transcriber 19.0.0. Check these changes against your integration:
 
-- **Batch jobs run on one batch worker.** Batch jobs no longer run as separate Kubernetes Jobs, and there are no per-language batch images. `worker_parallel` sets how many jobs run at once; other jobs wait in the queue. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
+- **Batch jobs run on one batch worker.** Batch jobs no longer run as separate Kubernetes Jobs, and there are no per-language batch images. `worker_parallel` sets how many engines the batch worker runs at once, not how many jobs; a long job can use several engines. Other jobs wait in the queue. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
 - **Batch GPU configuration is deprecated.** `POST /v2/management/host/gpu/config` (`primary_operating_point`, `max_jobs`) no longer limits batch jobs.
+- **Batch scaling mode is deprecated.** `POST /v2/management/host/scaling` still works: `simple` is `max_parallel` 1 and `adaptive` is `max_parallel` 4. New appliances default to `max_parallel` 1.
 - **English only, CPU or GPU.** The appliance ships with English only, and runs every language either on CPU or on GPU, not a mix. Some bilingual languages are only available on a GPU appliance; see [Adding languages](/deployments/virtual-appliance/administration/adding-languages#languages-available-only-on-a-gpu-appliance).
 - **Capacity defaults from the hardware.** At start-up the appliance detects its vCPUs, memory and GPU model and sets `worker_parallel`, `max_streams` and the GPU inference server settings to match. Do not carry these over from the old appliance unless you tuned them for your audio. See [Capacity defaults](/deployments/virtual-appliance/administration/scaling#capacity-defaults).
 - **Adding languages uses model storage.** `configure_languages.sh` no longer pulls images from the container registry and no longer uses `CRICTL_AUTH` or `SM_DOCKER_PUBLIC`. See [Adding languages](/deployments/virtual-appliance/administration/adding-languages).

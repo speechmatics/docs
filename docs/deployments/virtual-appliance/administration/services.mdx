@@ -142,7 +142,7 @@ it is best to retrieve all processed transcription data to store externally befo
 In `batch` mode, the following changes restart the batch worker. Jobs that are running on it are retried automatically, so they take longer to finish:
 
 - batch worker settings (`/v2/management/host/batch/worker`)
-- scaling mode (`/v2/management/host/scaling`)
+- scaling mode (`/v2/management/host/scaling`, deprecated)
 - GPU on/off and GPU configuration
 - usage reporting mode or proxy (`/v2/management/usagereporting`)
 - log level
@@ -203,7 +203,7 @@ Please consult the section on [System Requirements](/deployments/virtual-applian
 
 ### Queued jobs
 
-The batch worker transcribes up to `worker_parallel` jobs at once (see [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode)). Other jobs wait in the queue and start as running jobs finish. If jobs wait longer than expected, check the batch worker with `GET /v2/management/host/batch/worker` (`status` should be `ready`), and check the [health](#health) endpoint.
+The batch worker runs up to `worker_parallel` engines at once, and a long job can use several (see [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode)). Other jobs wait in the queue and start as engines become free. If jobs wait longer than expected, check the batch worker with `GET /v2/management/host/batch/worker` (`status` should be `ready`), and check the [health](#health) endpoint.
 
 ### Jobs storage full
 
