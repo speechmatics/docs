@@ -26,7 +26,7 @@ The `/v2/management/host/batch/worker` endpoint reads (`GET`) and changes (`POST
 | ------- | ------- | ------ |
 | `worker_parallel` | Number of engines the batch worker runs at once. This is not the number of jobs. | 1-64 |
 | `max_parallel` | Most engines one job can use. New appliances default to 1. | 1-4 |
-| `audio_split_sec` | Seconds of audio per extra engine. | 60-3600 (default 300) |
+| `audio_split_sec` | Seconds of audio per extra engine. | 60-3600 (default 60) |
 
 The appliance sets `worker_parallel` from its hardware at start-up (see [Capacity defaults](#capacity-defaults)). The limit applies on GPU and CPU appliances.
 
@@ -44,7 +44,7 @@ The response contains the settings and the worker `status`. The values in your a
 {
   "worker_parallel": 8,
   "max_parallel": 1,
-  "audio_split_sec": 300,
+  "audio_split_sec": 60,
   "status": "ready"
 }
 ```
@@ -77,14 +77,14 @@ The number of engines a job uses depends on the length of its file:
 
 `engines = min(floor(length / audio_split_sec), max_parallel)`, and at least 1.
 
-With `audio_split_sec` set to 300, the number of engines is:
+With `audio_split_sec` set to 60, the number of engines is:
 
 | File length     | `max_parallel` 1 | `max_parallel` 2 | `max_parallel` 4 |
 | --------------- | ---------------- | ---------------- | ---------------- |
-| Under 600 s     | 1                | 1                | 1                |
-| 600-899 s       | 1                | 2                | 2                |
-| 900-1199 s      | 1                | 2                | 3                |
-| 1200 s and over | 1                | 2                | 4                |
+| Under 120 s     | 1                | 1                | 1                |
+| 120-179 s       | 1                | 2                | 2                |
+| 180-239 s       | 1                | 2                | 3                |
+| 240 s and over  | 1                | 2                | 4                |
 
 #### Batch scaling mode (deprecated)
 
