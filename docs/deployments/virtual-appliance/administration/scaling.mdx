@@ -24,8 +24,8 @@ The `/v2/management/host/batch/worker` endpoint reads (`GET`) and changes (`POST
 
 | Setting | Meaning | Values |
 | ------- | ------- | ------ |
-| `worker_parallel` | Number of engines the batch worker runs at once. This is not the number of jobs. | 1-64 |
-| `max_parallel` | Most engines one job can use. New appliances default to 1. | 1-4 |
+| `worker_parallel` | Number of engines the batch worker runs at once. This is not the number of jobs. | 1-256 |
+| `job_max_parallel` | Most engines one job can use. New appliances default to 1. Values above 1 need at least 4 CPUs. | 1-4 |
 | `audio_split_sec` | Seconds of audio per extra engine. | 60-3600 (default 60) |
 
 The appliance sets `worker_parallel` from its hardware at start-up (see [Capacity defaults](#capacity-defaults)). The limit applies on GPU and CPU appliances.
@@ -43,7 +43,7 @@ The response contains the settings and the worker `status`. The values in your a
 ```json
 {
   "worker_parallel": 8,
-  "max_parallel": 1,
+  "job_max_parallel": 1,
   "audio_split_sec": 60,
   "status": "ready"
 }
@@ -51,17 +51,19 @@ The response contains the settings and the worker `status`. The values in your a
 
 `status` is `ready`, `not_ready` (starting or restarting) or `not_deployed`.
 
-The `POST` fields are optional, and a setting you omit is unchanged. The following request sets `worker_parallel` to 12 and `max_parallel` to 4:
+The `POST` fields are optional, and a setting you omit is unchanged. The following request sets `worker_parallel` to 12 and `job_max_parallel` to 4:
 
 ```bash
 # audio_split_sec is omitted, so it stays unchanged
 curl -sSL -u admin:admin -X 'POST' \
   "http://${APPLIANCE_HOST}/v2/management/host/batch/worker" \
   -H 'Content-Type: application/json' \
-  -d '{"worker_parallel": 12, "max_parallel": 4}'
+  -d '{"worker_parallel": 12, "job_max_parallel": 4}'
 ```
 
-`worker_parallel` values outside 1-64 are refused with `400`.
+`worker_parallel` values outside 1-256 are refused.
+
+Leave `job_max_parallel` at 1 for the most throughput. Raise it only when getting each file's transcript back quickly (a lower real-time factor) matters more to you than the total amount of audio transcribed.
 
 Only override `worker_parallel` if the default does not suit your audio. On a GPU appliance, the limit is usually GPU memory and throughput; on a CPU appliance, it is the number of CPU cores and the memory.
 
@@ -75,11 +77,11 @@ Changing the batch worker settings restarts the batch worker. Jobs that were run
 
 The number of engines a job uses depends on the length of its file:
 
-`engines = min(floor(length / audio_split_sec), max_parallel)`, and at least 1.
+`engines = min(floor(length / audio_split_sec), job_max_parallel)`, and at least 1.
 
 With `audio_split_sec` set to 60, the number of engines is:
 
-| File length     | `max_parallel` 1 | `max_parallel` 2 | `max_parallel` 4 |
+| File length     | `job_max_parallel` 1 | `job_max_parallel` 2 | `job_max_parallel` 4 |
 | --------------- | ---------------- | ---------------- | ---------------- |
 | Under 120 s     | 1                | 1                | 1                |
 | 120-179 s       | 1                | 2                | 2                |
@@ -88,11 +90,11 @@ With `audio_split_sec` set to 60, the number of engines is:
 
 #### Batch scaling mode (deprecated)
 
-The batch scaling mode (`POST /v2/management/host/scaling`) is deprecated from virtual appliance 6.4.0. Set `max_parallel` with the [batch worker settings](#batch-worker-settings) instead.
+The batch scaling mode (`POST /v2/management/host/scaling`) is deprecated from virtual appliance 6.4.0. Set `job_max_parallel` with the [batch worker settings](#batch-worker-settings) instead.
 
-The endpoint still works, and each `scaling_mode` value corresponds to a `max_parallel` value:
+The endpoint still works, and each `scaling_mode` value corresponds to a `job_max_parallel` value:
 
-| `scaling_mode` | `max_parallel` |
+| `scaling_mode` | `job_max_parallel` |
 | -------------- | -------------- |
 | `simple`       | 1              |
 | `adaptive`     | 4              |
@@ -102,7 +104,7 @@ Adaptive mode is only available if the node has at least 4 cores. Changing the s
 The following request sets the scaling mode:
 
 ```bash
-# Deprecated: "simple" corresponds to max_parallel 1
+# Deprecated: "simple" corresponds to job_max_parallel 1
 curl -sSL -u admin:admin -X 'POST' \
   "http://${APPLIANCE_HOST}/v2/management/host/scaling" \
   -d '{"scaling_mode": "simple"}'
