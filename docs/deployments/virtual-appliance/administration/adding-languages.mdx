@@ -8,7 +8,11 @@ From virtual appliance 6.4.0, the appliance ships with English only. You can add
 
 The appliance downloads the models that match its hardware: a GPU appliance downloads GPU models, and a CPU appliance downloads CPU models. An appliance never mixes the two.
 
-{/* TODO(DEL-38633): adding languages needs outbound HTTPS. Whether there will be an option for air-gapped (offline) appliances is not decided yet. */}
+## Appliances without internet access
+
+Adding languages to an installed appliance needs internet access to Speechmatics model storage. If the appliance has to run without internet access, only the build step is supported: build the appliance image in an environment that has internet access, choosing the languages at build time, then use that image in the environment without internet access.
+
+An appliance without internet access must also use [offline usage reporting](/deployments/usage-reporting/offline).
 
 :::info
 This page applies to virtual appliance 6.4.0 and later. For 6.3.x and earlier, see [Adding languages on appliance 6.3 and earlier](#adding-languages-on-appliance-63-and-earlier).
@@ -32,15 +36,13 @@ To add languages, you need:
 
 The appliance never stores the SAS tokens. They are used for one download and then deleted.
 
-## Plan for a short interruption when adding languages
+## Plan for an interruption when changing languages
 
-When a language is added, the transcribers restart to load the new models:
+Change languages at a quiet time:
 
 - In `batch` mode, the batch worker restarts. Jobs that were running on it are retried automatically.
-- In `realtime` mode, the realtime transcriber restarts and **open sessions end**.
-- On an appliance with a GPU, the GPU inference server also restarts with the new models.
-
-Add languages at a quiet time.
+- In `realtime` mode, a language change ends open realtime sessions when the realtime transcriber restarts to load the new models. Plan for this whenever you add, remove or revert languages.
+- On an appliance with a GPU, the GPU inference server also restarts when it has new models to load.
 
 ## Add languages from the command line
 
@@ -90,7 +92,7 @@ Language codes are the codes used in the transcription config, for example `de` 
 
 ### Languages available only on a GPU appliance
 
-The following bilingual languages have no CPU models. You can only add them to a GPU appliance:
+Bilingual languages are available on GPU appliances only, because they have no CPU models:
 
 | Language | Code |
 |---|---|
@@ -152,8 +154,7 @@ The request body, `add-languages.json`, looks like this:
   "languages": ["fr", "de"],
   "storage_account": "<storage account name from Speechmatics>",
   "model_storage_sas": "<SAS token for model-storage>",
-  "triton_models_sas": "<SAS token for triton-models, GPU appliances only>",
-  "proxy": "http://proxy.example.com:3128"
+  "triton_models_sas": "<SAS token for triton-models, GPU appliances only>"
 }
 ```
 
@@ -184,7 +185,7 @@ curl -sSL -u admin:admin -X 'GET' \
   "https://${APPLIANCE_HOST}/v2/management/host/languages/jobs/${JOB_ID}"
 ```
 
-`status` is `running`, `succeeded` or `failed`. While the job runs, `output` holds the last lines of its output; `error` explains a failure. The appliance keeps the 20 most recent language jobs in memory. If the Management API restarts, the job record is lost (`404`), but the language change carries on.
+`status` is `running`, `succeeded` or `failed`. While the job runs, `output` holds the last lines of its output; `error` explains a failure. If the Management API restarts while a language change is running, the change carries on and you can still check it with the same `job_id`. The appliance keeps the records of the 20 most recent finished jobs in memory. A Management API restart loses these records (`404`).
 
 The following request lists the languages the appliance offers:
 
@@ -218,7 +219,7 @@ curl -sSL -u admin:admin -X 'POST' \
   -d '{"languages": ["fr"]}'
 ```
 
-Removing a language only stops the appliance offering it. **Its models stay on disk**, because models are shared between languages and deleting them could break other languages. Adding the language again needs no credentials and no download. To get the disk space back, deploy a new appliance with the languages you need.
+Removing a language hides it: the appliance stops offering it. **This does not free disk space.** The models stay on disk, because models are shared between languages and deleting them could break other languages. Adding the language again needs no credentials and no download. To get the disk space back, deploy a new appliance with the languages you need.
 
 ## Reverting language changes
 
@@ -236,9 +237,7 @@ Models of languages added since deployment stay on disk. If no language has been
 
 - **Authentication errors during the download** - the SAS tokens have expired, or are for another storage account. Ask Support for new tokens.
 - **Connection errors during the download** - check that the appliance can reach `<storage account>.blob.core.windows.net` on port 443, directly or through the proxy (see [Downloading models through a proxy](#downloading-models-through-a-proxy)).
-- **A GPU-only language on a CPU appliance** - the language cannot be offered. See [Languages available only on a GPU appliance](#languages-available-only-on-a-gpu-appliance).
-
-{/* TODO(DEL-38633): confirm the behavior and wording when a GPU-only language is added on a CPU-only appliance (today its transcriber models are downloaded first and stay on disk, unused). */}
+- **A GPU-only language on a CPU appliance** - the request fails and no language is added. See [Languages available only on a GPU appliance](#languages-available-only-on-a-gpu-appliance).
 
 To help Support, send the output of `sudo configure_languages.sh --list-installed`, or of the language job (`GET /v2/management/host/languages/jobs/{job_id}`).
 

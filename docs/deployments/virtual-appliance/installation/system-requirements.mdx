@@ -116,6 +116,8 @@ The above allows the maximum GPU throughput on either enhanced and or standard m
 
 The appliance ships with English only. Disk use depends on the number of languages. Languages you add after deployment need extra space in `/opt/speechmatics/model-cache`, and removing a language does not free that space. See [Adding languages](/deployments/virtual-appliance/administration/adding-languages).
 
+Adding languages needs internet access. For an appliance that runs without it, choose the languages when you build the image. See [Appliances without internet access](/deployments/virtual-appliance/administration/adding-languages#appliances-without-internet-access).
+
 ### Important message on IOPS
 
 Heavy usage of the Appliance at scale can sometimes result in very high usage of IO. If this is the case, we recommend increasing the maximum IOPs supported by your hardware to a value between 8,000-12,000. This is not necessary in all circumstances, but may result in better performance if you are running more than 10 concurrent workers. You should first upgrade the root disk. If you have an even greater number of workers, you may also need to upgrade the jobs disk.
