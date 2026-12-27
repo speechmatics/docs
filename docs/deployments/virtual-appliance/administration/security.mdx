@@ -13,6 +13,10 @@ The Appliance uses a Kubernetes architecture running on a customized Ubuntu 24.0
 Data on the Appliance (including audio and video data that is submitted via the Speech API, logs, and output transcripts) are encrypted on disk if the hypervisor is configured to manage at-rest encryption. The OVA you import
 is not encrypted by default if you require at-rest encryption you should follow the instructions specific to your hypervisor.
 
+## Default passwords
+
+Right after you install the appliance, change both default passwords: the [SSH user `smadmin`](/deployments/virtual-appliance/installation/download-and-import#ssh-user-password) and the [Management API `admin` user](/deployments/virtual-appliance/installation/download-and-import#management-api-admin-password).
+
 ## Securing the management API
 
 All requests to the Management API require authentication unless it is explicitly turned off. The default username and password are `'admin'` and `'admin'`.
@@ -24,16 +28,16 @@ curl -sSL -u admin:admin -X 'DELETE' \
   "http://${APPLIANCE_HOST}/v2/security/adminpassword"
 ```
 
-To configure your own password (advised), run:
+To configure your own password (advised), replace `<new-password>` and run:
 
 ```bash
-curl -sSL -u admin:admin -X 'POST' \
-  "http://${APPLIANCE_HOST}/v2/security/adminpassword" \
+curl --insecure -sSL -u admin:admin -X 'POST' \
+  "https://${APPLIANCE_HOST}/v2/security/adminpassword" \
   -H 'Content-Type: application/json' \
-  -d '{
-  "password": "yourpassword"
-}'
+  -d '{"password": "<new-password>"}'
 ```
+
+The `--insecure` flag accepts the default self-signed certificate. A [security reset](/deployments/virtual-appliance/administration/ssl-configuration#how-do-i-reset-the-ssl-settings) (`DELETE /v2/security/reset`) restores the default password, so change it again afterwards.
 
 or perform these operations from the Management Web UI running on `http(s)://${APPLIANCE_HOST}/`.
 

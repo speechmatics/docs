@@ -158,7 +158,7 @@ To set your own password, make a POST request to the `/v2/security/adminpassword
 curl --insecure -L -u admin:admin -X 'POST' \
   "https://${APPLIANCE_HOST}/v2/security/adminpassword" \
   -H 'Content-Type: application/json' \
-  -d '{ "password": "example" }'
+  -d '{ "password": "<new-password>" }'
 ```
 
 If this request was successful, then you should receive an HTTP 200 response with a success message. The web server in the Appliance will take around five seconds to restart. All requests to management API endpoints will now require a valid `Authorization` header as specified by [RFC7617](https://tools.ietf.org/html/rfc7617). Unauthenticated requests will fail, for example:
@@ -178,7 +178,7 @@ curl -L --user "admin:$PWD" -X GET "http://${APPLIANCE_HOST}/v2/management/host/
 
 ### How do I reset the SSL settings?
 
-If you have made a mistake in your SSL configuration, it is possible to reset the Appliance to its default settings. This will return it to using the self-signed certificate from Speechmatics, and will delete any configured admin password. If you have disabled HTTP access, then you need to know the existing admin password to do this.
+If you have made a mistake in your SSL configuration, it is possible to reset the Appliance to its default settings. This will return it to using the self-signed certificate from Speechmatics, and will restore the default admin password, so [change it again](/deployments/virtual-appliance/installation/download-and-import#management-api-admin-password) afterwards. If you have disabled HTTP access, then you need to know the existing admin password to do this.
 
 To do this, make a DELETE request to the `/v2/security/reset` endpoint:
 
@@ -204,7 +204,7 @@ kubectl rollout restart deployment/management-api
 
 {/* can someone come with a kubectl one-liner to copy management-auth-secret-backup to management-auth-secret without telling the user to run vi? It should be possible to export the secret and import it under the new name? */}
 
-This specific value will reset the password to `admin`.
+This specific value will reset the password to `admin`. [Change it again](/deployments/virtual-appliance/installation/download-and-import#management-api-admin-password) afterwards.
 
 ### What versions of SSL/TLS do you support?
 

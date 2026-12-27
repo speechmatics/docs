@@ -31,6 +31,7 @@ The following settings are not carried over to the new appliance:
 | Batch scaling mode | `GET /v2/management/host/scaling` | Set `job_max_parallel`: 1 for `simple`, 4 for `adaptive` ([Scaling](/deployments/virtual-appliance/administration/scaling#batch-scaling-mode-deprecated)). New appliances default to 1 |
 | Language identification, job data cleanup interval | Your records | [Language identification](/deployments/virtual-appliance/administration/language-identification), [Services](/deployments/virtual-appliance/administration/services#job-artefacts-cleanup) |
 | Installed languages | `GET /v2/management/host/about` | [Adding languages](/deployments/virtual-appliance/administration/adding-languages) |
+| SSH user (`smadmin`) password | Your records | [Change the default passwords](./download-and-import.mdx#change-the-default-passwords) |
 | SSH keys and other changes made on the VM | Your records | Re-apply by hand |
 
 {/* TODO(DEL-38633): confirm whether a GET exists for the language identification settings, and whether the log level endpoint should be in the checklist. */}
@@ -44,10 +45,11 @@ Download the 6.4.0 OVA as described in [Download and import](./download-and-impo
 ## Deploy and configure the 6.4.0 appliance
 
 1. Check the [system requirements](./system-requirements.mdx), then import the OVA.
-2. Apply the license, network, SSL, password and token, then the other settings you recorded.
-3. Add any languages that are missing.
-4. Run the checks in [Verify and go](./verify-and-go.mdx).
-5. Check the [behavior changes in 6.4.0](#behavior-changes-in-640) against your integration before you move production traffic.
+2. [Change both default passwords](./download-and-import.mdx#change-the-default-passwords): the new appliance starts with the defaults again.
+3. Apply the license, network, SSL and token, then the other settings you recorded.
+4. Add any languages that are missing.
+5. Run the checks in [Verify and go](./verify-and-go.mdx).
+6. Check the [behavior changes in 6.4.0](#behavior-changes-in-640) against your integration before you move production traffic.
 
 ## Switch over and retire the old appliance
 

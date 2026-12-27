@@ -38,16 +38,49 @@ An account is required to access the documents and download link in the Support 
 
 Once the **.ova** file has been downloaded, it is ready to be imported into your hypervisor. Please ensure that the host meets the [System Requirements](system-requirements.mdx), then based on the hypervisor environment follow the instructions below.
 
-## Changing the default password
+## Change the default passwords
 
-By default, the Appliance can be accessed over SSH with the username `smadmin` and password `changeme`.
-We recommend either:
+The appliance has two default passwords. Change both as soon as it has booted and has a network address.
 
-- disabling password access and setting up access via an SSH key, described [here](https://help.ubuntu.com/community/SSH/OpenSSH/Keys)
+| Account | Used for | Default username and password | How to change it |
+|---|---|---|---|
+| SSH user | SSH and the hypervisor console | `smadmin` / `changeme` | `passwd` on the appliance |
+| Management API admin | Management API and Management Web UI | `admin` / `admin` | Management API |
 
-or
+### SSH user password
 
-- blocking access to port 22 (ssh)
+1. Log in as `smadmin`, either from your hypervisor console or over SSH:
+
+    ```bash
+    ssh smadmin@${APPLIANCE_HOST}
+    ```
+
+2. Run `passwd`, then enter the current password and your new password when prompted:
+
+    ```bash
+    passwd
+    ```
+
+The Management API cannot change this password.
+
+We also recommend that you either [set up SSH key access](https://help.ubuntu.com/community/SSH/OpenSSH/Keys) and disable password access over SSH, or block access to port 22. Change the password even if you do this, because it still works on the console.
+
+### Management API admin password
+
+Replace `<new-password>` with your new password. The username is always `admin`.
+
+```bash
+curl --insecure -sSL -u admin:admin -X 'POST' \
+  "https://${APPLIANCE_HOST}/v2/security/adminpassword" \
+  -H 'Content-Type: application/json' \
+  -d '{"password": "<new-password>"}'
+```
+
+The `--insecure` flag accepts the default self-signed certificate. Remove it after you [upload your own certificate](/deployments/virtual-appliance/administration/ssl-configuration).
+
+:::warning
+A [security reset](/deployments/virtual-appliance/administration/ssl-configuration#how-do-i-reset-the-ssl-settings) (`DELETE /v2/security/reset`) restores the default admin password. Change it again after a reset.
+:::
 
 ## VMware vSphere/ESXi
 
@@ -383,7 +416,7 @@ Note that you may require different values depending on your hardware. For more 
 
 With the appliance now imported and suitably configured you can proceed with the first boot. Navigate to the `Console` page in the GUI and click `Start Now`. You should see the appliance booting. You may have to wait to up 4-5 minutes for the log-in screen to appear.
 
-Because our appliances do not ship with `qemu-guest-agent` installed by default, there won't be any IP addresses listed in the web GUI. Instead, you'll need to log-in to the appliance (still using the GUI's `Console` viewer) with the [default credentials](#changing-the-default-password) and then run the following command:
+Because our appliances do not ship with `qemu-guest-agent` installed by default, there won't be any IP addresses listed in the web GUI. Instead, you'll need to log-in to the appliance (still using the GUI's `Console` viewer) with the [default SSH credentials](#ssh-user-password) and then run the following command:
 ```
 smadmin@ubuntu:~$ ip addr show | grep -A 6 'en.*:'
 2: ens18: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
