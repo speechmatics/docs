@@ -10,7 +10,7 @@ The appliance downloads the models that match its hardware: a GPU appliance down
 
 ## Appliances without internet access
 
-Adding languages to an installed appliance needs internet access to Speechmatics model storage. If the appliance has to run without internet access, only the build step is supported: build the appliance image in an environment that has internet access, choosing the languages at build time, then use that image in the environment without internet access.
+Adding languages to an installed appliance requires internet access to Speechmatics model storage. An appliance without internet access has the languages included in the image it was supplied with. If you need other languages, [contact Support](https://support.speechmatics.com).
 
 An appliance without internet access must also use [offline usage reporting](/deployments/usage-reporting/offline).
 
@@ -41,8 +41,8 @@ The appliance never stores the SAS tokens. They are used for one download and th
 Change languages at a quiet time:
 
 - In `batch` mode, the batch worker restarts. Jobs that were running on it are retried automatically.
-- In `realtime` mode, a language change ends open realtime sessions when the realtime transcriber restarts to load the new models. Plan for this whenever you add, remove or revert languages.
-- On an appliance with a GPU, the GPU inference server also restarts when it has new models to load.
+- In `realtime` mode, a language change may end open realtime sessions, for example when the realtime transcriber restarts to load newly downloaded models.
+- On an appliance with a GPU, the GPU inference server restarts when new GPU models are added.
 
 ## Add languages from the command line
 
@@ -82,7 +82,7 @@ The `configure_languages.sh` script:
 
 1. Downloads the models of the new languages that are not already on the appliance. Models that are already on disk are not downloaded again.
 2. Makes the languages available in the API, and to [language identification](./language-identification.mdx) (`"language": "auto"`).
-3. Restarts the transcribers so they load the new models.
+3. Restarts the transcribers if needed to load the new models.
 
 When the script finishes, the new languages are ready to use.
 
