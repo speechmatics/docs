@@ -132,6 +132,40 @@ How to change the maximum IOPS supported by your hardware is documented [here fo
 - The jobs being processed are all long files, and diarization is requested
 
 
+## Cost estimates on AWS
+
+The following estimates for virtual appliance 6.4.0 use AWS on-demand prices in US dollars for the `eu-west-2` (London) region, as of 28 December 2026. Use them to compare instance types, not as a quote.
+
+| Instance | GPU | Instance price per hour | Batch streams | Batch price per audio hour | Batch price per stream-hour | Realtime price per session-hour (sessions) |
+| -------- | --- | ----------------------- | ------------- | -------------------------- | --------------------------- | ------------------------------------------ |
+| `m5.2xlarge` (no VNNI) | None | $0.444 | 6 | $0.065 | $0.074 | Not measured |
+| `m6i.2xlarge` | None | $0.444 | 8 | $0.030 | $0.056 | Not measured |
+| `m7i.2xlarge` | None | $0.466 | 8 | $0.031 | $0.058 | Not measured |
+| `g4dn.2xlarge` | T4 | $0.880 | 32 | $0.023 | $0.028 | $0.028 (32) |
+| `g4dn.4xlarge` | T4 | $1.409 | 32 | $0.037 | $0.044 | $0.044 (32) |
+| `g6.2xlarge` | L4 | $1.241 | 64 | $0.015 | $0.019 | $0.026 (48) |
+
+### Price per audio hour and price per stream-hour
+
+A batch stream processes one file at a time, and usually does so faster than real time. This means one stream transcribes more than one hour of audio in an hour:
+
+- Price per stream-hour = instance price per hour / number of streams
+- Price per audio hour = instance price per hour / hours of audio transcribed per hour
+
+For example, an `m6i.2xlarge` costs $0.444 per hour and runs 8 streams, which is $0.056 per stream-hour. Together, the 8 streams transcribe 15 hours of audio per hour, because each stream runs at about 1.9 times real time. The price per audio hour is therefore $0.444 / 15 = $0.030.
+
+A realtime session receives audio at real-time speed. When all sessions are in use and streaming continuously, the price per session-hour is the same as the price per audio hour.
+
+### What the estimates include
+
+- They cover the instance only. They do not include your Speechmatics license, storage, data transfer or monitoring.
+- They assume the machine is always busy at the number of streams or sessions shown. Idle time increases the price per audio hour.
+- They come from tests with one English audio file, using the Enhanced model, without diarization or translation. Other audio, languages and features give different results.
+- The number of streams or sessions is what was tested, not a recommended or default setting.
+- The tests did not reach the limit of the L4 GPU, so `g6.2xlarge` may handle more.
+- Prices vary by region and change over time.
+- If you run the appliance on your own hardware, your performance and costs will differ.
+
 ## Host requirements
 
 #### CPU
