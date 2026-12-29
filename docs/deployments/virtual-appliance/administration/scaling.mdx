@@ -123,7 +123,7 @@ Leave `job_max_parallel` at 1 for the most throughput. Raise it only when gettin
 Only override `worker_parallel` if the default does not suit your audio. On a GPU appliance, the limit is usually GPU memory and throughput; on a CPU appliance, it is the number of CPU cores and the memory.
 
 :::info **Note**
-Changing the batch worker settings restarts the batch worker (see [Model prewarm and batch worker rollout](#model-prewarm-and-batch-worker-rollout)). Jobs that were running on it can be interrupted, and are then retried automatically.
+Changing `worker_parallel` restarts the batch worker (see [Model prewarm and batch worker rollout](#model-prewarm-and-batch-worker-rollout)). Jobs that were running on it can be interrupted, and are then retried automatically. Changing only `job_max_parallel` or `audio_split_sec` does not restart the batch worker (see [How reloading works](/deployments/virtual-appliance/administration/services#how-reloading-works)).
 
 The `worker_parallel` value you set here is the same override as in [Override the capacity settings](#override-the-capacity-settings).
 :::
@@ -154,7 +154,7 @@ The endpoint still works, and each `scaling_mode` value corresponds to a `job_ma
 | `simple`       | 1              |
 | `adaptive`     | 4              |
 
-Adaptive mode is only available if the node has at least 4 cores. Changing the scaling mode restarts the batch worker.
+Adaptive mode is only available if the node has at least 4 cores.
 
 The following request sets the scaling mode:
 

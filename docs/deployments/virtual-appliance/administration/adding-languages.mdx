@@ -185,7 +185,7 @@ curl -sSL -u admin:admin -X 'GET' \
   "https://${APPLIANCE_HOST}/v2/management/host/languages/jobs/${JOB_ID}"
 ```
 
-`status` is `running`, `succeeded` or `failed`. While the job runs, `output` holds the last lines of its output; `error` explains a failure. If the Management API restarts while a language change is running, the change carries on and you can still check it with the same `job_id`. The appliance keeps the records of the 20 most recent finished jobs in memory. A Management API restart loses these records (`404`).
+`status` is `running`, `succeeded` or `failed`. While the job runs, `output` holds the last lines of its output; `error` explains a failure. A job reports `succeeded` only when the [restarts it causes](/deployments/virtual-appliance/administration/services#how-reloading-works) have finished. If the Management API restarts while a language change is running, the change carries on and you can still check it with the same `job_id`. The appliance keeps the records of the 20 most recent finished jobs in memory. A Management API restart loses these records (`404`).
 
 The following request lists the languages the appliance offers:
 

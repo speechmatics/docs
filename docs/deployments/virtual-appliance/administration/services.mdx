@@ -137,18 +137,60 @@ This cleanup process removes _all_ job data including processed transcriptions; 
 it is best to retrieve all processed transcription data to store externally before it is deleted.
 :::
 
-## Settings that restart the batch worker
+## How reloading works
 
-In `batch` mode, the following changes restart the batch worker. Jobs that are running on it can be interrupted and are then retried, so they take longer to finish. On smaller machines, new jobs also wait while the new worker loads (see [Model prewarm and batch worker rollout](/deployments/virtual-appliance/administration/scaling#model-prewarm-and-batch-worker-rollout)):
+From virtual appliance 6.4.0, the Management API restarts the services that a change affects. You do not need to restart anything after changing a setting through the Management API or the `configure_languages.sh` script.
 
-- batch worker settings (`/v2/management/host/batch/worker`) and capacity settings (`/v2/management/host/capacity/batch`)
-- scaling mode (`/v2/management/host/scaling`, deprecated)
-- GPU on/off and GPU configuration
-- usage reporting mode or proxy (`/v2/management/usagereporting`)
-- log level
-- adding, removing or reverting languages
+### What restarts
 
-Make these changes at a quiet time.
+Only services of the current mode (`batch` or `realtime`) restart. The names in brackets are the Kubernetes deployment names.
+
+| Change | What restarts |
+| ------ | ------------- |
+| License upload or removal | Batch: batch worker (`batch-worker`), jobs API (`api`) and language identification (`langid`). Realtime: transcriber (`sm-transcriber-multilang`). With a GPU: also the GPU inference server (`sm-gpu`) |
+| `worker_parallel` or the batch capacity override | Batch worker and job dispatcher (`k8sbuffer`) |
+| `job_max_parallel`, `audio_split_sec` or scaling mode | Job dispatcher only |
+| Realtime capacity override | Realtime transcriber |
+| Usage reporting | Batch worker or realtime transcriber, and in `batch` mode the job dispatcher if the reporting mode changes |
+| Log level | Batch worker |
+| GPU on/off or GPU configuration | The transcribers and the other services that use the changed settings. The GPU inference server is started or stopped |
+| Transcription token on or off, in `realtime` mode | Realtime proxy (`sm-proxy-a`) |
+| Language identification settings | Language identification |
+| Adding, removing or reverting languages | The services that use the language list or its models, including the transcribers and, for new GPU models, the GPU inference server |
+| [Environment variables](/deployments/virtual-appliance/administration/environment-variables) | That service |
+
+Changing the management password or uploading a TLS certificate does not restart these services.
+
+### One at a time
+
+Restarts are queued. The Management API restarts one service, waits for it to be ready, then starts the next. Several changes to a service that is still waiting become a single restart. A change that affects several services therefore takes a while to apply everywhere. If a restart does not finish, for example because a service cannot start, the restarts of the transcribers and the GPU inference server can stay on hold until it is fixed.
+
+A language change job reports `succeeded` only when its restarts have finished. It reports `failed` if a restart fails or does not finish in time.
+
+### What is interrupted
+
+- Batch worker: running jobs can be interrupted, and are then retried. On smaller machines, new jobs wait while the new worker loads (see [Model prewarm and batch worker rollout](/deployments/virtual-appliance/administration/scaling#model-prewarm-and-batch-worker-rollout)).
+- Realtime transcriber: open sessions can end. From 6.4.0, this includes a license change.
+- GPU inference server: GPU transcription stops until the server is ready again.
+
+Make changes at a quiet time.
+
+### Manual changes with kubectl
+
+Changes made directly with `kubectl` are your responsibility. Editing a ConfigMap or the license secret does not restart anything at once. The Management API picks the edit up later: after your next change through the API, when the Management API restarts, or at its periodic check (about every 5 minutes). It then restarts the affected services, which can end open sessions. Editing a deployment restarts it immediately.
+
+The Management API calculates some values itself, such as `worker_parallel`, and overwrites manual edits to them. To change them, use the [capacity override](/deployments/virtual-appliance/administration/scaling#override-the-capacity-settings).
+
+### Restart a service by hand
+
+Log in to the appliance with SSH and run, for example for the batch worker:
+
+```bash
+sudo kubectl rollout restart deployment/batch-worker --namespace default
+sudo kubectl rollout status deployment/batch-worker --namespace default
+```
+
+Use `sudo kubectl get deployments --namespace default` to list the deployment names. A restart by hand does not join the queue, so restart one service at a time and wait for it to finish, especially on smaller machines.
 
 ## Reset the batch worker
 
