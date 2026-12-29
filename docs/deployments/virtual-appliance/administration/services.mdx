@@ -21,7 +21,7 @@ This will respond with a json with summary information including,
 - `appliance_version` - the version of the appliance 
 - `appliance_variant` - the specific build and mode of the appliance 
 - `languages` - the list of languages installed in the appliance.
-- `batch_worker_status` - `batch` mode only, from 6.4.0: the state of the batch worker, `ready`, `not_ready` (starting or restarting) or `not_deployed`.
+- `batch_worker_status` - `batch` mode only, from 6.4.0: the state of the batch worker, for example `ready`, `rolling_out` or `not_ready` (see [Batch worker settings](/deployments/virtual-appliance/administration/scaling#batch-worker-settings) for all values).
 
 <CodeBlock language="json">
 {`{
@@ -57,7 +57,7 @@ curl -sSL -u admin:admin -X 'GET' \
    "http://${APPLIANCE_HOST}/v2/management/health"
 ```
 
-This will respond with a summary of the different components of the appliance and their status. Status can be one of `healthy`|`disabled`|`unhealthy`, if a component is unhealthy some related error(s) will be provided
+This will respond with a summary of the different components of the appliance and their status. Status can be one of `healthy`|`disabled`|`unhealthy`; from 6.4.0, `batch_inference` can also be `rolling_out` or `degraded`. If a component is unhealthy some related error(s) will be provided
 
 ```json
 {
@@ -84,7 +84,7 @@ This will respond with a summary of the different components of the appliance an
 }
 ```
 
-In `batch` mode, `batch_inference` also checks the batch worker, which transcribes every batch job from virtual appliance 6.4.0.
+In `batch` mode, `batch_inference` also checks the batch worker, which transcribes every batch job from virtual appliance 6.4.0. `rolling_out` means that a new batch worker is starting while the old one still runs. `degraded` means that the new worker did not become ready in time and the old one still takes jobs; the overall `status` is then `degraded` too.
 
 ## Access logs
 
@@ -139,9 +139,9 @@ it is best to retrieve all processed transcription data to store externally befo
 
 ## Settings that restart the batch worker
 
-In `batch` mode, the following changes restart the batch worker. Jobs that are running on it are retried automatically, so they take longer to finish:
+In `batch` mode, the following changes restart the batch worker. Jobs that are running on it can be interrupted and are then retried, so they take longer to finish. On smaller machines, new jobs also wait while the new worker loads (see [Model prewarm and batch worker rollout](/deployments/virtual-appliance/administration/scaling#model-prewarm-and-batch-worker-rollout)):
 
-- batch worker settings (`/v2/management/host/batch/worker`)
+- batch worker settings (`/v2/management/host/batch/worker`) and capacity settings (`/v2/management/host/capacity/batch`)
 - scaling mode (`/v2/management/host/scaling`, deprecated)
 - GPU on/off and GPU configuration
 - usage reporting mode or proxy (`/v2/management/usagereporting`)
@@ -149,6 +149,28 @@ In `batch` mode, the following changes restart the batch worker. Jobs that are r
 - adding, removing or reverting languages
 
 Make these changes at a quiet time.
+
+## Reset the batch worker
+
+If the batch worker is stuck, for example jobs stay `running` and never finish, you can reset it (`batch` mode, from 6.4.0). The reset stops the batch worker at once, without waiting for its jobs, and starts a new one. Stored audio and finished transcripts are kept.
+
+The following request starts a reset, and returns `202`:
+
+```bash
+curl -sSL -u admin:admin -X 'POST' \
+  "http://${APPLIANCE_HOST}/v2/management/host/batch/worker/reset"
+```
+
+The following request returns the progress of the reset. `status` is `running`, `succeeded` or `failed`:
+
+```bash
+curl -sSL -u admin:admin -X 'GET' \
+  "http://${APPLIANCE_HOST}/v2/management/host/batch/worker/reset"
+```
+
+`succeeded` means that the new worker is ready. Jobs that the old worker was running are retried, typically within 1 to 4 minutes; a job that has already been retried this way 3 times is rejected. Queued jobs are not affected.
+
+The request is refused with `409` in `realtime` mode, while another reset is running, and while a language change is running. After a Management API restart, the progress request returns `404`.
 
 ## Troubleshooting
 
@@ -203,7 +225,7 @@ Please consult the section on [System Requirements](/deployments/virtual-applian
 
 ### Queued jobs
 
-The batch worker runs up to `worker_parallel` engines at once, and a long job can use several (see [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode)). Other jobs wait in the queue and start as engines become free. If jobs wait longer than expected, check the batch worker with `GET /v2/management/host/batch/worker` (`status` should be `ready`), and check the [health](#health) endpoint.
+The batch worker runs up to `worker_parallel` engines at once, and a long job can use several (see [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode)). Other jobs wait in the queue and start as engines become free. If jobs wait longer than expected, check the batch worker with `GET /v2/management/host/batch/worker` (`status` should be `ready`), and check the [health](#health) endpoint. If jobs stay `running` and never finish, [reset the batch worker](#reset-the-batch-worker).
 
 ### Jobs storage full
 
