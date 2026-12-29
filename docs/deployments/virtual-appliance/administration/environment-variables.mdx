@@ -76,7 +76,7 @@ A `PUT` or `DELETE` request returns the service's variables:
 - The variable applies to every container of the service.
 - Some settings come from configuration files or start scripts, which can override your variable.
 - The list returns values in clear text to anyone with the management password.
-- A variable that makes a service use up the appliance's CPU or memory can make the whole appliance unresponsive, including the Management API. You then cannot remove the variable through the API.
+- A variable that makes a service use up the appliance's CPU or memory can make the whole appliance unresponsive. The Management API may then be unable to remove it.
 
 ## Downtime
 
