@@ -11,8 +11,6 @@ The `wait` query parameter lets you block a request until the job reaches a term
 `wait` is available on SaaS on Cloud and on the [virtual appliance](/deployments/virtual-appliance/installation/verify-and-go#wait-for-a-batch-job-to-finish) from version 6.4.0. Other on-prem deployments do not support it.
 :::
 
-{/* TODO(DEL-38633): confirm for the virtual appliance: the wait cap (60 seconds?), the default wait on the GET endpoints, `wait` on GET /jobs/{jobid}/transcript, and that `format` and the `status` field on POST /jobs are public. */}
-
 `wait` takes a number of seconds and is capped server-side. If the job has not finished when `wait` elapses, the request returns the current state and you retry to keep waiting.
 
 The job status and transcript endpoints apply a [default wait](#default-wait-on-the-get-endpoints) when you omit the parameter.
@@ -125,6 +123,8 @@ If the transcript becomes ready within `wait`, the response is HTTP 200 with the
 The default is currently 5 seconds and will increase. Treat it as an unspecified short interval and do not build logic around a specific duration. To control the duration, pass `wait` explicitly.
 
 To return immediately, pass `wait=0`.
+
+On the [virtual appliance](/deployments/virtual-appliance/installation/verify-and-go#wait-for-a-batch-job-to-finish) there is no default wait: requests return at once unless you pass `wait`. The longest wait is 60 seconds.
 
 ```bash
 # Return the current job state without waiting

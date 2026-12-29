@@ -29,12 +29,10 @@ The following settings are not carried over to the new appliance:
 | Usage reporting mode and proxy | Your records | [Licensing](./licensing.mdx#using-a-proxy-server) |
 | GPU enabled, realtime `max_streams` | `GET /v2/management/host/gpu`, `GET /v2/management/host/realtime/gpu/config` | [Using a GPU](/deployments/virtual-appliance/administration/using-a-gpu) |
 | Batch scaling mode | `GET /v2/management/host/scaling` | Set `job_max_parallel`: 1 for `simple`, 4 for `adaptive` ([Scaling](/deployments/virtual-appliance/administration/scaling#batch-scaling-mode-deprecated)). New appliances default to 1 |
-| Language identification, job data cleanup interval | Your records | [Language identification](/deployments/virtual-appliance/administration/language-identification), [Services](/deployments/virtual-appliance/administration/services#job-artefacts-cleanup) |
+| Language identification, job data cleanup interval | `GET /v2/management/host/langid` for language identification; your records for the cleanup interval | [Language identification](/deployments/virtual-appliance/administration/language-identification), [Services](/deployments/virtual-appliance/administration/services#job-artefacts-cleanup) |
 | Installed languages | `GET /v2/management/host/about` | [Adding languages](/deployments/virtual-appliance/administration/adding-languages) |
 | SSH user (`smadmin`) password | Your records | [Change the default passwords](./download-and-import.mdx#change-the-default-passwords) |
 | SSH keys and other changes made on the VM | Your records | Re-apply by hand |
-
-{/* TODO(DEL-38633): confirm whether a GET exists for the language identification settings, and whether the log level endpoint should be in the checklist. */}
 
 The batch GPU settings `primary_operating_point` and `max_jobs` do not need to be carried over: from 6.4.0 they no longer limit batch jobs. Set the batch worker's `worker_parallel` instead (see [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode)).
 
@@ -46,7 +44,7 @@ Download the 6.4.0 OVA as described in [Download and import](./download-and-impo
 
 1. Check the [system requirements](./system-requirements.mdx), then import the OVA.
 2. [Change both default passwords](./download-and-import.mdx#change-the-default-passwords): the new appliance starts with the defaults again.
-3. Apply the license, network, SSL and token, then the other settings you recorded.
+3. Apply the license, network, SSL and token, then the other settings you recorded. On a GPU appliance, [enable GPU inference](/deployments/virtual-appliance/administration/using-a-gpu#enabling-gpu-inference).
 4. Add any languages that are missing.
 5. Run the checks in [Verify and go](./verify-and-go.mdx).
 6. Check the [behavior changes in 6.4.0](#behavior-changes-in-640) against your integration before you move production traffic.
@@ -60,6 +58,9 @@ Point your clients at the new appliance. Keep the old appliance until you have c
 Appliance 6.4.0 runs transcriber 19.0.0. Check these changes against your integration:
 
 - **Batch jobs run on one batch worker.** Batch jobs no longer run as separate Kubernetes Jobs, and there are no per-language batch images. `worker_parallel` sets how many engines the batch worker runs at once, not how many jobs; a long job can use several engines. Other jobs wait in the queue. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
+- **Settings changes and the batch worker.** Where memory allows, a settings or license change starts the new batch worker before stopping the old one. On smaller machines, new jobs wait while the new worker loads. See [Model prewarm and batch worker rollout](/deployments/virtual-appliance/administration/scaling#model-prewarm-and-batch-worker-rollout).
+- **GPU inference must be enabled.** A GPU appliance transcribes only once you [enable GPU inference](/deployments/virtual-appliance/administration/using-a-gpu#enabling-gpu-inference).
+- **`data_retention_config` is not supported.** A `POST /v2/jobs` request that sets it is refused with `400`.
 - **Batch GPU configuration is deprecated.** `POST /v2/management/host/gpu/config` (`primary_operating_point`, `max_jobs`) no longer limits batch jobs.
 - **Batch scaling mode is deprecated.** `POST /v2/management/host/scaling` still works: `simple` is `job_max_parallel` 1 and `adaptive` is `job_max_parallel` 4. New appliances default to `job_max_parallel` 1.
 - **English only, CPU or GPU.** The appliance ships with English only, and runs every language either on CPU or on GPU, not a mix. Some bilingual languages are only available on a GPU appliance; see [Adding languages](/deployments/virtual-appliance/administration/adding-languages#languages-available-only-on-a-gpu-appliance).
@@ -69,5 +70,3 @@ Appliance 6.4.0 runs transcriber 19.0.0. Check these changes against your integr
 - **Batch request size.** Each form field of `POST /v2/jobs` (for example `config`) is limited to 1 MiB. This limits the size of a custom dictionary (`additional_vocab`).
 - **Realtime sessions that fall behind are ended.** A session that falls more than 1 MB of audio behind is ended with a `job_error`. A `ForceEndOfUtterance` sent before `RecognitionStarted` is a protocol error.
 - **Realtime file audio still works.** The appliance still accepts `audio_format` type `file`, so existing realtime clients keep working.
-
-{/* TODO(DEL-38633): confirm whether to document that `data_retention_config` in POST /v2/jobs is refused with 400 on the appliance. */}

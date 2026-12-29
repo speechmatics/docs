@@ -6,7 +6,9 @@ description: Enable GPU processing for the appliance
 
 From virtual appliance 6.4.0, a GPU appliance runs every language on the GPU, through the GPU inference server, and a CPU appliance runs every language on the CPU. An appliance does not mix CPU and GPU models. Some bilingual languages are only available on a GPU appliance; see [Adding languages](/deployments/virtual-appliance/administration/adding-languages#languages-available-only-on-a-gpu-appliance).
 
-{/* TODO(DEL-38633): confirm what the gpu_enabled switches below do on a 6.4.0 GPU appliance (GPU-only models), and whether they still need to be set. A single image that detects CPU or GPU at start-up is planned (DEL-38692); update this page when it ships. */}
+:::info **Note**
+GPU inference is off after you deploy the appliance. A GPU appliance has no CPU models, so you must [enable GPU inference](#enabling-gpu-inference) before it can transcribe.
+:::
 
 ## Enabling GPU inference
 
@@ -79,7 +81,7 @@ These are the same as the requirements for the [GPU Inference Container](/deploy
 
 Because the OVA is self-contained, you only need to consider the GPU memory, driver version on the host, and CUDA capability level.
 
-From virtual appliance 6.4.0, the GPU inference server uses CUDA 13 and supports GPUs with CUDA compute capability 7.5 or later (for example T4, L4 or L40S). The NVIDIA driver is installed inside the appliance; your hypervisor only has to pass the GPU through.
+From virtual appliance 6.4.0, the GPU inference server uses CUDA 13 and supports GPUs with CUDA compute capability 7.5 or later, such as the NVIDIA T4 and L4. The appliance has specific [capacity defaults](/deployments/virtual-appliance/administration/scaling#default-values) for these two; other GPUs get the T4 values. The NVIDIA driver is installed inside the appliance; your hypervisor only has to pass the GPU through.
 
 {/* TODO(DEL-38633): confirm the NVIDIA driver version shipped in the 6.4.0 appliance (golden-image has nvidia-driver-580-server), that it was tested with CUDA 13 on an Ubuntu 24.04 GPU build, and whether "driver version on the host" above still applies with passthrough. */}
 
@@ -211,23 +213,9 @@ curl -X 'POST' \
 
 #### Recommended configuration
 
-From virtual appliance 6.4.0, the appliance sets `max_streams` from its hardware at start-up (see [Capacity defaults](/deployments/virtual-appliance/administration/scaling#capacity-defaults)). Only override it if the default does not suit your audio.
+From virtual appliance 6.4.0, the appliance sets `max_streams` from its hardware at start-up (see [Default values](/deployments/virtual-appliance/administration/scaling#default-values)). Only override it if the default does not suit your audio. A value you set here stays in effect until you [remove the override](/deployments/virtual-appliance/administration/scaling#override-the-capacity-settings).
 
-{/* TODO(DEL-38633): replace the values below with the 6.4.0 max_streams defaults per GPU model (DEL-38687, DEL-38688). */}
-
-For real-time, we recommend the following as a starting point. Based on your audio data and/or hardware, these values may need to be optimised. When optimising these values, typically the Final Lag would be used as a measure of performance and the `max_streams` would be increased until the Final Lag becomes unacceptable; see [Monitoring](/deployments/virtual-appliance/administration/monitoring#useful-loki-queries) for more info.
-
-***Standard Operating Point***
-
-- `max_streams` - 64
-
-***Enhanced Operating Point***
-
-- `max_streams` - 16
-
-:::info **Note**
-The above recommended configuration was based on a 8-Core 32GB machine with a T4 GPU running English transcriptions with a single operating point and transcription config. Based on your hardware/requirements, there may be more appropriate values that provide a higher throughput. 
-:::
+When tuning this value, typically the Final Lag is used as a measure of performance: increase `max_streams` until the Final Lag becomes unacceptable; see [Monitoring](/deployments/virtual-appliance/administration/monitoring#useful-loki-queries) for more info.
 
 
 ## Querying the GPU

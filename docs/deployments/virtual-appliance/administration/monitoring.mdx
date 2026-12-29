@@ -130,10 +130,10 @@ export LOKI_ADDR=https://${APPLIANCE_HOST}:3100/
   --password admin \
   --tls-skip-verify \
   --org-id=fake query --from="2026-12-13T10:00:00Z" \
-  '{instance=~"default/batch-worker-.*:transcriber"} |= "1o9islfv29"'
+  '{instance=~"default/batch-worker-.*:batch-asr-transcriber"} |= "1o9islfv29"'
 ```
 
-{/* TODO(DEL-38633): confirm on a 6.4.0 appliance the Loki instance label of the batch worker, its containers (transcriber, blobuploader), that its log lines carry the job ID, and that GET /v2/jobs/{id}/log still works for worker jobs. */}
+{/* TODO(DEL-38633): check this query on a 6.4.0 appliance (that the worker's log lines carry the job ID), and that GET /v2/jobs/{id}/log still works for worker jobs. */}
 
 ### Job logs on appliance 6.3 and earlier
 

@@ -173,7 +173,7 @@ A realtime session receives audio at real-time speed. When all sessions are in u
 - The host machine should have an AMD or Intel CPU with modern AVX instructions as this generally improves transcription processing speed. Exact impact on transcription speed varies on brand, generation, which instruction sets are available and resource allocation
 - If you are using a hypervisor, you should pass through to the VM all AVX related instruction sets. You can check this using the management API's cpuinfo call, shown below.
 - We recommend allocating reserved memory and processors from hypervisors to the Appliance VM
-- For CPU transcription, a CPU with VNNI (AVX512_VNNI or AVX_VNNI) is **strongly preferred**, but not required. Without it, expect roughly half the throughput. If you are using a hypervisor, it must expose the CPU flag to the VM. To check, run the following command on the Appliance VM. No output means the VM has no VNNI:
+- For CPU transcription, a CPU with VNNI (AVX512_VNNI or AVX_VNNI) is **strongly preferred**, but not required. Without it, expect roughly half the throughput. The default capacity is the same with or without VNNI, so on a CPU without it, consider [lowering `worker_parallel`](/deployments/virtual-appliance/administration/scaling#override-the-capacity-settings). If you are using a hypervisor, it must expose the CPU flag to the VM. To check, run the following command on the Appliance VM. No output means the VM has no VNNI:
 
   ```bash
   grep -o -E 'avx512_vnni|avx_vnni' /proc/cpuinfo | sort -u
