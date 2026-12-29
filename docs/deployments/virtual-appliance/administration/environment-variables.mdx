@@ -1,0 +1,93 @@
+---
+description: Set environment variables on appliance services (expert feature).
+---
+
+# Environment variables on appliance services
+
+From virtual appliance 6.4.0, you can set any environment variable on any appliance service through the Management API.
+
+:::warning
+This is a feature for expert users. Values are not checked. A wrong value can stop a service, make every request fail while the service looks healthy, or make the whole appliance unresponsive.
+:::
+
+## Before you start
+
+Change the default [management password](/deployments/virtual-appliance/installation/download-and-import#management-api-admin-password). While it is the default, or password protection is off, these requests return `403`. Send the password with every request.
+
+## Set, list and remove variables
+
+| Request | What it does |
+| ------- | ------------ |
+| `GET /v2/management/services/env` | Lists every service, the variables you set and the restart state |
+| `PUT /v2/management/services/{service}/env/{name}` | Sets a variable. The body is `{"value": "..."}` |
+| `DELETE /v2/management/services/{service}/env/{name}` | Removes one variable |
+| `DELETE /v2/management/services/{service}/env` | Removes all variables of a service |
+
+Use the service names that the list returns, for example `sm-transcriber-multilang` (realtime transcriber), `sm-proxy-a` (realtime proxy), `batch-worker`, `sm-gpu` (GPU inference server) or `api` (jobs API). The Management API itself cannot be changed.
+
+```bash
+# List
+curl --insecure -sS -u "admin:${ADMIN_PASSWORD}" \
+  "https://${APPLIANCE_HOST}/v2/management/services/env"
+
+# Set
+curl --insecure -sS -u "admin:${ADMIN_PASSWORD}" -X 'PUT' \
+  "https://${APPLIANCE_HOST}/v2/management/services/sm-transcriber-multilang/env/SM_WORK_QUEUE_OVERFLOW_MAX_BYTES" \
+  -H 'Content-Type: application/json' \
+  -d '{"value": "2097152"}'
+
+# Remove all variables of a service
+curl --insecure -sS -u "admin:${ADMIN_PASSWORD}" -X 'DELETE' \
+  "https://${APPLIANCE_HOST}/v2/management/services/sm-transcriber-multilang/env"
+```
+
+A `PUT` or `DELETE` request returns the service's variables:
+
+```json
+{
+  "service": "sm-transcriber-multilang",
+  "variables": [
+    { "name": "SM_WORK_QUEUE_OVERFLOW_MAX_BYTES", "value": "2097152" }
+  ],
+  "restart": "pending"
+}
+```
+
+| `restart` | Meaning |
+| --------- | ------- |
+| `pending` | The restart is queued |
+| `in_progress` | The service is restarting |
+| `done` | The restart has finished |
+| `failed` | The service did not start. Remove your variables |
+| `stopped` | The service is not running, for example because it belongs to the other mode. The variables apply when it starts |
+
+| Error | Cause |
+| ----- | ----- |
+| `400` | Bad variable name (use letters, digits and `_`, not starting with a digit), or the service is the Management API |
+| `401` | Missing or wrong password |
+| `403` | Default password, or password protection is off |
+| `404` | Unknown service |
+| `422` | No `value`. An empty string is a valid value |
+
+## Risks
+
+- A typo in a variable name has no effect and gives no error.
+- Your value replaces the appliance's own, including settings for capacity, inference endpoints, licensing, usage reporting, the database and proxies. Later changes to that setting through other APIs do not affect the service until you remove your variable.
+- The variable applies to every container of the service.
+- Some settings come from configuration files or start scripts, which can override your variable.
+- The list returns values in clear text to anyone with the management password.
+- A variable that makes a service use up the appliance's CPU or memory can make the whole appliance unresponsive, including the Management API. You then cannot remove the variable through the API.
+
+## Downtime
+
+Each change restarts the service. The restart joins the [restart queue](/deployments/virtual-appliance/administration/services#how-reloading-works). If the service is not running properly, the change applies at once.
+
+- Open realtime sessions can end.
+- On smaller machines, a transcriber is stopped before the new one starts, so it is unavailable while its models load. The GPU inference server always restarts this way.
+- A bad value can leave a service down until you remove it.
+
+## Undo a change
+
+Remove the variable, or all variables of the service. This puts back the value that your variable replaced.
+
+Your variables stay after service restarts and reboots. A [security reset](/deployments/virtual-appliance/administration/ssl-configuration#how-do-i-reset-the-ssl-settings) keeps them but restores the default password, so change the password again before you can see or remove them.
