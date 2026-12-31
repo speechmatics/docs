@@ -52,26 +52,27 @@ The Prometheus endpoint for clients like Grafana is `https://${APPLIANCE_HOST}:9
 
 ```
 # Other useful values are / for the root partition, and /opt/speechmatics/monitoring for the logs partition
-node_filesystem_free_bytes{mountpoint=~"/opt/speechmatics/jobs"}
+node_filesystem_avail_bytes{mountpoint=~"/opt/speechmatics/jobs"}
 ```
 
-### Memory used by individual container images
+### Memory used by each container
 
 ```
-# Autocomplete will offer container names
-container_memory_rss{image=~"docker-master.artifacts.speechmatics.io/k8s/batch-jobs-api-v2.*"}
+sum by (namespace, pod, container) (container_memory_working_set_bytes{container!="", container!="POD"})
 ```
 
 ### Memory used by the host in total
 
 ```
-node_memory_MemFree_bytes
+node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes
 ```
 
-### Amount of successfully POSTed data over HTTPS
+### Amount of successfully POSTed data
+
+The `web` entrypoint is HTTP and `websecure` is HTTPS.
 
 ```
-traefik_entrypoint_requests_bytes_total{code="201", method="POST", entrypoint="websecure"}
+sum by (entrypoint) (traefik_entrypoint_requests_bytes_total{code="201", method="POST"})
 ```
 
 # Collecting logs
@@ -102,6 +103,8 @@ The Appliance exposes the Loki logs endpoint on port 3100, using an org-id of "f
 
 ## Query logs for a particular Kubernetes deployment
 
+This example uses the job dispatcher, `k8sbuffer`, which runs in `batch` mode only.
+
 ```bash
 export LOKI_ADDR=https://${APPLIANCE_HOST}:3100/
 ./logcli \
@@ -116,7 +119,7 @@ We use the `-o raw` switch because logs are already in JSON format.
 
 ## Query limits
 
-Query results are limited to 1000 entries by default, and `series` and `labels` commands return results within the default period (1 hour). To extend the default period, use the `--from` switch (as shown in an example below).
+`logcli` returns 30 lines by default. Use `--limit=1000` to get more. The `series` and `labels` commands return results within the default period (1 hour). To extend the default period, use the `--from` switch (as shown in an example below).
 
 ## Getting the logs for a specific job
 
@@ -132,8 +135,6 @@ export LOKI_ADDR=https://${APPLIANCE_HOST}:3100/
   --org-id=fake query --from="2026-12-13T10:00:00Z" \
   '{instance=~"default/batch-worker-.*:batch-asr-transcriber"} |= "1o9islfv29"'
 ```
-
-{/* TODO(DEL-38633): check this query on a 6.4.0 appliance (that the worker's log lines carry the job ID), and that GET /v2/jobs/{id}/log still works for worker jobs. */}
 
 ### Job logs on appliance 6.3 and earlier
 
@@ -183,27 +184,34 @@ If you have issues with HTTP notifications being sent, examine the log of the `b
 
 *Job RTF (Real Time Factor)*
 
-Provides a measure of job processing time relative to the length of the audio file, useful for measuring/optimising throughput.
+Job processing time relative to the length of the audio, useful for measuring throughput. It does not include the time a job waits in the queue.
 
-```'{job="loki.source.kubernetes.pods", instance!="monitoring/loki-0:loki"} |= `COMPLETED_JOB` | unpack | __error__=``'```
+```
+{job="loki.source.kubernetes.pods", instance=~"default/batch-worker-.*:batch-asr-transcriber"} |= `status: done` | json
+```
 
-Returns a list of json log lines containing the field `rtf` where each line represents a single completed job.
+Each line is one completed job, with its `rtf` field. For the 95th percentile:
+
+```
+quantile_over_time(0.95, {job="loki.source.kubernetes.pods", instance=~"default/batch-worker-.*:batch-asr-transcriber"} |= `status: done` | json rtf="rtf" | unwrap rtf [5m]) by (job)
+```
 
 ### Realtime
 
+The realtime proxy logs `connection usage stats` for each session every two minutes, and once when the session ends. The lag fields are named `g.final_lag` and `g.partial_lag` (the dot is part of the name), and their values are in milliseconds.
+
 *Final Lag*
 
-Provides a measure of lag between audio sent and audio transcribed, useful for measuring/optimising throughput.
+Lag between audio sent and final transcripts, useful for measuring throughput. This query returns the 95th percentile:
 
-```'{job="loki.source.kubernetes.pods", instance=~"default/sm-proxy-a.*"} |= `connection usage stats` | unpack'```
-
-Returns a list of json log lines containing the field `g.final_lag` where each line represents the final lag for a minutes usage of a given session.
+```
+quantile_over_time(0.95, {job="loki.source.kubernetes.pods", instance=~"default/sm-proxy-a.*"} |= `connection usage stats` | json final_lag=`["g.final_lag"]` | unwrap final_lag [5m]) by (instance)
+```
 
 *Partial Lag*
 
-Provides a measure of lag between audio sent and partial transcriptions, useful for measuring/optimising throughput.
+Lag between audio sent and partial transcripts:
 
-```'{job="loki.source.kubernetes.pods", instance=~"default/sm-proxy-a.*"} |= `connection usage stats` | unpack'```
-
-Returns a list of json log lines containing the field `g.partial_lag` where each line represents the partial lag for a minutes usage of a given session.
-
+```
+quantile_over_time(0.95, {job="loki.source.kubernetes.pods", instance=~"default/sm-proxy-a.*"} |= `connection usage stats` | json partial_lag=`["g.partial_lag"]` | unwrap partial_lag [5m]) by (instance)
+```
