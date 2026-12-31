@@ -15,6 +15,10 @@ An appliance runs in one mode, either `batch` or `realtime`, not both. It also r
 
 The CPU and GPU builds are separate downloads. Choose the one that matches your hardware.
 
+:::warning Breaking change from 6.3.0
+6.3.0 shipped one combined appliance. 6.4.0 ships separate CPU and GPU appliances, and you choose one when you deploy it. A GPU appliance has no CPU models and only transcribes with a GPU. A CPU appliance has no GPU models.
+:::
+
 An appliance does not mix CPU and GPU models. Some bilingual languages are only available on a GPU appliance; see [Languages available only on a GPU appliance](/deployments/virtual-appliance/administration/adding-languages#languages-available-only-on-a-gpu-appliance).
 
 ## What's new in virtual appliance 6.4.0

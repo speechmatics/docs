@@ -10,6 +10,10 @@ Appliance 6.4.0 is built on a new base operating system (Ubuntu 24.04 LTS) and a
 
 Plan the upgrade as a side-by-side replacement: deploy 6.4.0, configure it, move your traffic to it, then retire the old appliance.
 
+:::warning Breaking change from 6.3.0
+6.3.0 shipped one combined appliance. 6.4.0 ships separate CPU and GPU appliances, and you choose one when you deploy it. A GPU appliance has no CPU models and only transcribes with a GPU. A CPU appliance has no GPU models.
+:::
+
 ## Export data from the old appliance
 
 Nothing on the old appliance is migrated. Before you switch the old appliance off:
