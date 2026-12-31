@@ -12,7 +12,11 @@ This is a feature for expert users. Values are not checked. A wrong value can st
 
 ## Before you start
 
-Change the default [management password](/deployments/virtual-appliance/installation/download-and-import#management-api-admin-password). While it is the default, or password protection is off, these requests return `403`. Send the password with every request.
+:::warning Change the default password
+Change the default [management password](/deployments/virtual-appliance/installation/download-and-import#management-api-admin-password) as soon as you install the appliance. While it is the default, or password protection is off, these requests return `403`.
+:::
+
+Send the password with every request.
 
 ## Set, list and remove variables
 
@@ -58,12 +62,12 @@ A `PUT` or `DELETE` request returns the service's variables:
 | `pending` | The restart is queued |
 | `in_progress` | The service is restarting |
 | `done` | The restart has finished |
-| `failed` | The service did not start. Remove your variables |
+| `failed` | The service did not start, or keeps crashing. Remove your variables |
 | `stopped` | The service is not running, for example because it belongs to the other mode. The variables apply when it starts |
 
 | Error | Cause |
 | ----- | ----- |
-| `400` | Bad variable name (use letters, digits and `_`, not starting with a digit), or the service is the Management API |
+| `400` | Bad variable name (use letters, digits and `_`, not starting with a digit; at most 253 characters), values of one service over 1 MiB together, or the service is the Management API |
 | `401` | Missing or wrong password |
 | `403` | Default password, or password protection is off |
 | `404` | Unknown service |
@@ -76,13 +80,14 @@ A `PUT` or `DELETE` request returns the service's variables:
 - The variable applies to every container of the service.
 - Some settings come from configuration files or start scripts, which can override your variable.
 - The list returns values in clear text to anyone with the management password.
-- A variable that makes a service use up the appliance's CPU or memory can make the whole appliance unresponsive. The Management API may then be unable to remove it.
+- A variable that makes a service use up the appliance's CPU or memory can make the whole appliance unresponsive. The Management API has reserved resources, but it may still be unable to remove the variable.
 
 ## Downtime
 
-Each change restarts the service. The restart joins the [restart queue](/deployments/virtual-appliance/administration/services#how-reloading-works). If the service is not running properly, the change applies at once.
+Each change restarts the service. The restart joins the [restart queue](/deployments/virtual-appliance/administration/services#how-reloading-works). If the service is failing, the change applies at once.
 
-- Open realtime sessions can end.
+- Open realtime sessions can end. Restarting the batch worker [aborts its running jobs](/deployments/virtual-appliance/administration/services#batch-jobs-aborted-by-a-restart).
+- Requests to the service can fail for a short time. The database and usage services are always stopped before the new copy starts.
 - On smaller machines, a transcriber is stopped before the new one starts, so it is unavailable while its models load. The GPU inference server always restarts this way.
 - A bad value can leave a service down until you remove it.
 

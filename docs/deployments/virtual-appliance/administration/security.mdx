@@ -21,6 +21,12 @@ Right after you install the appliance, change both default passwords: the [SSH u
 
 All requests to the Management API require authentication unless it is explicitly turned off. The default username and password are `'admin'` and `'admin'`.
 
+:::warning Change the default password
+Anyone who can reach the appliance and knows the password can change its settings. Change the default password as soon as you install the appliance.
+:::
+
+From virtual appliance 6.4.0, services inside the appliance cannot call the Management API directly. All access is through the appliance's web gateway, with the management password.
+
 To disable HTTP authentication against the Management API, run this command:
 
 ```bash
