@@ -83,13 +83,9 @@ Because the OVA is self-contained, you only need to consider the GPU memory, dri
 
 From virtual appliance 6.4.0, the GPU inference server uses CUDA 13 and supports GPUs with CUDA compute capability 7.5 or later, such as the NVIDIA T4 and L4. The appliance has specific [capacity defaults](/deployments/virtual-appliance/administration/scaling#default-values) for these two; other GPUs get the T4 values. The NVIDIA driver is installed inside the appliance; your hypervisor only has to pass the GPU through.
 
-{/* TODO(DEL-38633): confirm the NVIDIA driver version shipped in the 6.4.0 appliance (golden-image has nvidia-driver-580-server), that it was tested with CUDA 13 on an Ubuntu 24.04 GPU build, and whether "driver version on the host" above still applies with passthrough. */}
-
 ### GPU languages and memory
 
 All languages run in one GPU inference server, so the number of languages and operating points is limited by GPU memory. At start-up, the appliance detects the GPU model and sets the GPU inference server's memory and batch settings to suit it (see [Capacity defaults](/deployments/virtual-appliance/administration/scaling#capacity-defaults)). Keep GPU memory use below 90% under load. You can check GPU memory with `nvidia-smi` on the appliance, or with the Prometheus query `DCGM_FI_DEV_FB_USED`. Adding a language does not check GPU memory first.
-
-{/* TODO(DEL-38633): confirm whether to publish T4 sizing (a 16 GB T4 holds up to three of the largest models, such as English, French and German enhanced, or more smaller ones). */}
 
 ## GPU configuration
 
@@ -228,8 +224,6 @@ curl -L -u admin:admin -X 'GET' \
 ```
 
 This command will return the labels on the Kubernetes node. If a GPU has been successfully detected, there will be labels relating to the GPU, prefixed with `nvidia.com`.
-
-{/* TODO(DEL-38633): replace the example below with real node info output from a 6.4.0 GPU appliance (Ubuntu 24.04, kernel 6.8, driver and CUDA runtime versions). */}
 
 
 ```json

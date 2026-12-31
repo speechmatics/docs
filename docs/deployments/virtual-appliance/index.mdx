@@ -15,8 +15,6 @@ An appliance runs in one mode, either `batch` or `realtime`, not both. It also r
 
 An appliance does not mix CPU and GPU models. Some bilingual languages are only available on a GPU appliance; see [Languages available only on a GPU appliance](/deployments/virtual-appliance/administration/adding-languages#languages-available-only-on-a-gpu-appliance).
 
-{/* TODO(DEL-38633): describe how the customer chooses a CPU or GPU appliance (separate OVA builds today). A single image that detects CPU or GPU at start-up is planned (DEL-38692); document it only once it ships. */}
-
 ## What's new in virtual appliance 6.4.0
 
 - **English only, add other languages after deployment.** The appliance ships with English. Add other languages to a running appliance, in `batch` and `realtime` mode, with `configure_languages.sh` or the Management API. The appliance downloads the models from Speechmatics model storage with short-lived, read-only credentials supplied by Speechmatics, optionally through an HTTPS proxy. See [Adding languages](/deployments/virtual-appliance/administration/adding-languages).
@@ -31,5 +29,3 @@ An appliance does not mix CPU and GPU models. Some bilingual languages are only 
 Alignment is not supported on the virtual appliance.
 
 After you deploy an appliance, [change both default passwords](/deployments/virtual-appliance/installation/download-and-import#change-the-default-passwords).
-
-{/* TODO(DEL-38633): add the release date, and link the full 6.4.0 release notes once published (DEL-38647). */}

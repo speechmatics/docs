@@ -32,8 +32,6 @@ To add languages, you need:
 - **Free disk space** for the new models. The models are stored in `/opt/speechmatics/model-cache`. Check the free space with `df -h /opt/speechmatics`.
 - SSH access to the appliance as `smadmin` (see [Remote access](./remote-access.mdx)), or access to the Management API.
 
-{/* TODO(DEL-38633): confirm the production model storage account and how Support issues SAS tokens to customers (DEL-38664). */}
-
 The appliance never stores the SAS tokens. They are used for one download and then deleted.
 
 ## Plan for an interruption when changing languages
@@ -88,8 +86,6 @@ When the script finishes, the new languages are ready to use.
 
 Language codes are the codes used in the transcription config, for example `de` or `fr`. Unknown codes are refused.
 
-{/* TODO(DEL-38633): confirm whether `all` (every language available for the appliance version) should be documented. It needs a large disk. */}
-
 ### Languages available only on a GPU appliance
 
 Bilingual languages are available on GPU appliances only, because they have no CPU models:
@@ -106,8 +102,6 @@ Bilingual languages are available on GPU appliances only, because they have no C
 All other languages can be added to both CPU and GPU appliances.
 
 The medical domain does not need a separate language. It uses the models of the base language, for example `en`. It is offered for `ar_en` (GPU appliances only), `da`, `de`, `en`, `es`, `fi`, `fr`, `nl`, `no` and `sv`, with the Enhanced model only.
-
-{/* TODO(DEL-38633): confirm which license feature the medical domain needs on the appliance (license-features.mdx). */}
 
 :::note
 The earlier form, `configure_languages.sh <version> <language-code>`, still works. The version argument is ignored: the appliance always uses the models for its own version.
@@ -242,8 +236,6 @@ Models of languages added since deployment stay on disk. If no language has been
 To help Support, send the output of `sudo configure_languages.sh --list-installed`, or of the language job (`GET /v2/management/host/languages/jobs/{job_id}`).
 
 ## Adding languages on appliance 6.3 and earlier
-
-{/* TODO(DEL-38633): confirm how the docs site should keep instructions for appliance 6.3 and earlier (collapsible section, versioned page, or removal). */}
 
 <details>
 <summary>Appliance 6.3.x and earlier</summary>
