@@ -56,7 +56,7 @@ The appliance decides both of the following from the memory of the VM and the in
 - **Rolling update**, if the VM has enough memory for two workers: the new worker starts and becomes ready before the old one stops.
 - **Recreate**, on smaller machines: the old worker stops first, and new jobs wait while the new worker loads.
 
-In both cases, running jobs can be interrupted, and are then retried. The `batch.memory` field of `GET /v2/management/host/capacity` shows the decision (`rolling_update` or `recreate`) and the reason for it. Overriding `prewarm` does not change the rollout.
+In both cases, running jobs are aborted. They are then retried [from the beginning](/deployments/virtual-appliance/administration/services#batch-jobs-aborted-by-a-restart). The `batch.memory` field of `GET /v2/management/host/capacity` shows the decision (`rolling_update` or `recreate`) and the reason for it. Overriding `prewarm` does not change the rollout.
 
 ## Multi threaded workers
 
@@ -123,7 +123,7 @@ Leave `job_max_parallel` at 1 for the most throughput. Raise it only when gettin
 Only override `worker_parallel` if the default does not suit your audio. On a GPU appliance, the limit is usually GPU memory and throughput; on a CPU appliance, it is the number of CPU cores and the memory.
 
 :::info **Note**
-Changing `worker_parallel` restarts the batch worker (see [Model prewarm and batch worker rollout](#model-prewarm-and-batch-worker-rollout)). Jobs that were running on it can be interrupted, and are then retried automatically. Changing only `job_max_parallel` or `audio_split_sec` does not restart the batch worker (see [How reloading works](/deployments/virtual-appliance/administration/services#how-reloading-works)).
+Changing `worker_parallel` restarts the batch worker (see [Model prewarm and batch worker rollout](#model-prewarm-and-batch-worker-rollout)). Jobs that are running on it are aborted, and are then retried [from the beginning](/deployments/virtual-appliance/administration/services#batch-jobs-aborted-by-a-restart), so change it when the appliance is idle. Changing only `job_max_parallel` or `audio_split_sec` does not restart the batch worker (see [How reloading works](/deployments/virtual-appliance/administration/services#how-reloading-works)).
 
 The `worker_parallel` value you set here is the same override as in [Override the capacity settings](#override-the-capacity-settings).
 :::

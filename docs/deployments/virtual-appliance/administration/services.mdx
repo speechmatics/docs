@@ -155,7 +155,7 @@ Only services of the current mode (`batch` or `realtime`) restart. The names in 
 | Log level | Batch worker |
 | GPU on/off or GPU configuration | The transcribers and the other services that use the changed settings. The GPU inference server is started or stopped |
 | Transcription token on or off, in `realtime` mode | Realtime proxy (`sm-proxy-a`) |
-| Language identification settings | Language identification |
+| Language identification settings | Language identification, and in `batch` mode the jobs API (`api`) when you turn it on or off |
 | Adding, removing or reverting languages | The services that use the language list or its models, including the transcribers and, for new GPU models, the GPU inference server |
 | [Environment variables](/deployments/virtual-appliance/administration/environment-variables) | That service |
 
@@ -163,17 +163,26 @@ Changing the management password or uploading a TLS certificate does not restart
 
 ### One at a time
 
-Restarts are queued. The Management API restarts one service, waits for it to be ready, then starts the next. Several changes to a service that is still waiting become a single restart. A change that affects several services therefore takes a while to apply everywhere. If a restart does not finish, for example because a service cannot start, the restarts of the transcribers and the GPU inference server can stay on hold until it is fixed.
+Restarts are queued. The Management API restarts one service, waits for it to be ready, then starts the next. Several changes to a service that is still waiting or restarting are merged into a single restart. A change that affects several services therefore takes a while to apply everywhere. If a restart does not finish, for example because a service cannot start, the restarts of the transcribers and the GPU inference server can stay on hold until it is fixed.
 
 A language change job reports `succeeded` only when its restarts have finished. It reports `failed` if a restart fails or does not finish in time.
 
-### What is interrupted
+### Expect short downtime
 
-- Batch worker: running jobs can be interrupted, and are then retried. On smaller machines, new jobs wait while the new worker loads (see [Model prewarm and batch worker rollout](/deployments/virtual-appliance/administration/scaling#model-prewarm-and-batch-worker-rollout)).
+A configuration change restarts services, so parts of the appliance are unavailable for a short time. Make changes when no jobs or sessions are running, and wait for the restarts to finish.
+
+- Jobs API (`api`): for example after a license upload, a language change, or turning language identification on or off. While it restarts, requests, including job status checks, can briefly return `504`. Send the request again.
+- Batch worker: running jobs are aborted (see below). On smaller machines, new jobs wait while the new worker loads (see [Model prewarm and batch worker rollout](/deployments/virtual-appliance/administration/scaling#model-prewarm-and-batch-worker-rollout)).
 - Realtime transcriber: open sessions can end. From 6.4.0, this includes a license change.
 - GPU inference server: GPU transcription stops until the server is ready again.
 
-Make changes at a quiet time.
+A service uses its old settings until it has restarted. For example, language identification requests can be rejected for a few minutes after you turn it on.
+
+### Batch jobs aborted by a restart
+
+When the batch worker restarts, for example after you change `worker_parallel` or other settings, the jobs it is running are aborted. They are retried automatically, but start again from the beginning.
+
+A job can only be retried a few times. A job that is interrupted five times is rejected, or four times if the worker stops without reporting the failure. Other failures of the same job count towards this. Change settings when the appliance is idle, especially when you have long jobs.
 
 ### Manual changes with kubectl
 
