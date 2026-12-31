@@ -110,7 +110,7 @@ From virtual appliance 6.4.0, the GPU inference server uses CUDA 13 and supports
 
 ### GPU languages and memory
 
-All languages run in one GPU inference server, so the number of languages and operating points is limited by GPU memory. Keep GPU memory use below 90% under load. You can check GPU memory with `nvidia-smi` on the appliance, or with the Prometheus query `DCGM_FI_DEV_FB_USED`. Adding a language does not check GPU memory first.
+All languages run in one GPU inference server, so the number of languages and operating points is limited by GPU memory. There is no guaranteed number of languages, because memory use does not grow evenly with each language you add. An NVIDIA T4 cannot start with all languages installed, so add only the languages you need and check GPU memory afterwards. Keep GPU memory use below 90% under load. You can check GPU memory with `nvidia-smi` on the appliance, or with the Prometheus query `DCGM_FI_DEV_FB_USED`. Adding a language does not check GPU memory first.
 
 ## GPU configuration
 
