@@ -8,6 +8,8 @@ From virtual appliance 6.4.0, a GPU appliance runs every language on the GPU, th
 
 :::info **Note**
 GPU inference is off after you deploy the appliance. A GPU appliance has no CPU models, so you must [enable GPU inference](#enabling-gpu-inference) before it can transcribe.
+
+Until you do, the realtime transcribers of an appliance in `realtime` mode can restart repeatedly. This is expected, and they recover once GPU inference is enabled.
 :::
 
 ## Enabling GPU inference
