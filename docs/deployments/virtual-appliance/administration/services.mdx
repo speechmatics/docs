@@ -235,6 +235,21 @@ If this is the case, the following should be performed/checked:
 - Restart the Virtual Appliance
 - [Collect logs](#access-logs) and reach out to [Support](https://support.speechmatics.com).
 
+<details>
+<summary>Virtual appliance 6.3 and earlier: troubleshooting checks</summary>
+
+There may be times unexpected behavior is observed with the Virtual Appliance.
+If this is the case, the following should be performed/checked:
+
+- Check appliance health (see [Health](#health))
+- Check the license is valid (see [licensing](/deployments/virtual-appliance/installation/licensing))
+- Check the worker services are running
+- Check the resources (CPU, memory & disk) to ensure they are not exhausted
+- Restart the Virtual Appliance
+- [Collect logs](#access-logs) and reach out to [Support](https://support.speechmatics.com).
+
+</details>
+
 ### Transcription job failure
 
 If your transcription job fails with an `error` job status,
@@ -277,6 +292,13 @@ Please consult the section on [System Requirements](/deployments/virtual-applian
 ### Queued jobs
 
 The batch worker runs up to `worker_parallel` engines at once, and a long job can use several (see [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode)). Other jobs wait in the queue and start as engines become free. If jobs wait longer than expected, check the batch worker with `GET /v2/management/host/batch/worker` (`status` should be `ready`), and check the [health](#health) endpoint. If jobs stay `running` and never finish, [reset the batch worker](#reset-the-batch-worker).
+
+<details>
+<summary>Virtual appliance 6.3 and earlier: pending jobs</summary>
+
+If jobs enter a pending state within Kubernetes, it may be that the machine doesn't currently have enough resources to schedule the job. Check the current number of running jobs, the job should begin to run once the running jobs complete and sufficient resources have been made available.
+
+</details>
 
 ### Jobs storage full
 

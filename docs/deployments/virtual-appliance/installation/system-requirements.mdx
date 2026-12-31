@@ -34,7 +34,30 @@ The _minimum_ specifications for the Speechmatics Batch Virtual Appliance are:
 
 From virtual appliance 6.4.0, batch jobs run on one batch worker, and `worker_parallel` sets how many engines it runs at once. A long job can use several engines. The appliance sets `worker_parallel` from the vCPUs, memory and GPU it detects at start-up. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode).
 
-The `Scaling Mode` column in the following tables refers to the [batch scaling mode](/deployments/virtual-appliance/administration/scaling#batch-scaling-mode-deprecated), which is deprecated from 6.4.0.
+#### GPU transcription
+
+- 8 vCPUs
+- 32GB RAM
+- Up to 200GB hard disk space
+
+These specifications include requirements to run at least one worker using either our Standard or Enhanced model.
+
+The _recommended_ specifications for the Speechmatics Batch Virtual Appliance are:
+
+- 16 vCPUs
+- 32GB RAM
+
+These specifications provide a good tradeoff of cost, performance and stability, it is possible to get increased throughput by choosing a larger machine and running more jobs in parallel. However depending on the use case it may be better to run several boxes of the recommended size.
+
+
+<details>
+<summary>Virtual appliance 6.3 and earlier: batch resources by scaling mode</summary>
+
+**CPU transcription**
+
+- 2 vCPUs
+- 8GB RAM
+- Up to 170GB hard disk space
 
 For each concurrent input stream using the Standard model the Appliance requires additional resources based on the requested features.
 
@@ -51,7 +74,7 @@ If you are using the Enhanced model
 | adaptive     | 4.0       | 5.00 - 5.50 |
 
 
-#### GPU transcription
+**GPU transcription**
 
 - 8 vCPUs
 - 32GB RAM
@@ -73,13 +96,7 @@ If you are using the Enhanced model
 | simple       | 0.8 - 1.1 | 2.70 - 3.60 |
 | adaptive     | 2.3 - 3.1 | 3.00 - 5.00 |
 
-The _recommended_ specifications for the Speechmatics Batch Virtual Appliance are:
-
-- 16 vCPUs
-- 32GB RAM
-
-These specifications provide a good tradeoff of cost, performance and stability, it is possible to get increased throughput by choosing a larger machine and running more jobs in parallel. However depending on the use case it may be better to run several boxes of the recommended size.
-
+</details>
 
 ### Realtime virtual appliance
 

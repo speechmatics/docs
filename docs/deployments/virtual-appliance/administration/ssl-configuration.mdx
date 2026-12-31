@@ -10,6 +10,18 @@ so you can use HTTPS to access the Appliance via the Management, Monitoring and 
 However, we recommend replacing this default SSL certificate with your own certificate,
 signed by your Organisation or a trusted third-party Certificate Authority (CA).
 
+<details>
+<summary>Virtual appliance 6.3 and earlier: default certificate</summary>
+
+When the Appliance is imported, it contains a default self-signed certificate,
+so you can use HTTPS to access the Appliance via the Management, Monitoring and Speech APIs.
+However, we recommend replacing this default SSL certificate with your own certificate,
+signed by your Organisation or a trusted third-party Certificate Authority (CA).
+
+**Warning**: The default SSL certificate on the Appliance is a self-signed certificate created by Speechmatics, which is not signed by any Certificate Authority. Your HTTP client or web browser may warn that this is insecure. This warning can be suppressed, for example with cURL by adding the `--insecure` flag, however customers who are serious about security should not be using the self-signed certificate. We recommend uploading your own SSL certificate to the Appliance. Instructions for doing this can be found below.
+
+</details>
+
 ## Default behaviour
 
 By default, our Appliances allow connections over HTTP. The services on the Appliance expose several ports for HTTP access, such as 80 for the Management API and 9001 for the Monitoring API.
@@ -179,6 +191,13 @@ curl -L --user "admin:$PWD" -X GET "http://${APPLIANCE_HOST}/v2/management/host/
 ### How do I reset the SSL settings?
 
 If you have made a mistake in your SSL configuration, it is possible to reset the Appliance to its default settings. This will return it to using its default self-signed certificate, and will restore the default admin password, so [change it again](/deployments/virtual-appliance/installation/download-and-import#management-api-admin-password) afterwards. If you have disabled HTTP access, then you need to know the existing admin password to do this.
+
+<details>
+<summary>Virtual appliance 6.3 and earlier: security reset</summary>
+
+If you have made a mistake in your SSL configuration, it is possible to reset the Appliance to its default settings. This will return it to using the self-signed certificate from Speechmatics, and will delete any configured admin password. If you have disabled HTTP access, then you need to know the existing admin password to do this.
+
+</details>
 
 To do this, make a DELETE request to the `/v2/security/reset` endpoint:
 

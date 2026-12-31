@@ -75,6 +75,37 @@ The `web` entrypoint is HTTP and `websecure` is HTTPS.
 sum by (entrypoint) (traefik_entrypoint_requests_bytes_total{code="201", method="POST"})
 ```
 
+<details>
+<summary>Virtual appliance 6.3 and earlier: Prometheus queries</summary>
+
+**Disk space left on the transcription jobs partition**
+
+```
+# Other useful values are / for the root partition, and /opt/speechmatics/monitoring for the logs partition
+node_filesystem_free_bytes{mountpoint=~"/opt/speechmatics/jobs"}
+```
+
+**Memory used by individual container images**
+
+```
+# Autocomplete will offer container names
+container_memory_rss{image=~"docker-master.artifacts.speechmatics.io/k8s/batch-jobs-api-v2.*"}
+```
+
+**Memory used by the host in total**
+
+```
+node_memory_MemFree_bytes
+```
+
+**Amount of successfully POSTed data over HTTPS**
+
+```
+traefik_entrypoint_requests_bytes_total{code="201", method="POST", entrypoint="websecure"}
+```
+
+</details>
+
 # Collecting logs
 
 Logs can be downloaded in a zip file from the Management API via the logs/zip endpoint:
@@ -121,6 +152,13 @@ We use the `-o raw` switch because logs are already in JSON format.
 
 `logcli` returns 30 lines by default. Use `--limit=1000` to get more. The `series` and `labels` commands return results within the default period (1 hour). To extend the default period, use the `--from` switch (as shown in an example below).
 
+<details>
+<summary>Virtual appliance 6.3 and earlier: query limits</summary>
+
+Query results are limited to 1000 entries by default, and `series` and `labels` commands return results within the default period (1 hour). To extend the default period, use the `--from` switch (as shown in an example below).
+
+</details>
+
 ## Getting the logs for a specific job
 
 From virtual appliance 6.4.0, batch jobs no longer run in their own Kubernetes pods. Every job runs in the `batch-worker` pod. Search the batch worker's transcriber log for the job ID:
@@ -136,7 +174,8 @@ export LOKI_ADDR=https://${APPLIANCE_HOST}:3100/
   '{instance=~"default/batch-worker-.*:batch-asr-transcriber"} |= "1o9islfv29"'
 ```
 
-### Job logs on appliance 6.3 and earlier
+<details>
+<summary>Virtual appliance 6.3 and earlier: job logs</summary>
 
 For a job with id `1o9islfv29`, first find which series this corresponds to:
 
@@ -178,6 +217,8 @@ The transcriber log can also be requested more simply via the jobs API itself.
 
 If you have issues with HTTP notifications being sent, examine the log of the `blobuploader` which is the final stage of the transcription process. If there are problems with audio format or pulling audio from a remote source, examine the `preprocessor` logs.
 
+</details>
+
 ## Useful Loki queries
 
 ### Batch
@@ -215,3 +256,36 @@ Lag between audio sent and partial transcripts:
 ```
 quantile_over_time(0.95, {job="loki.source.kubernetes.pods", instance=~"default/sm-proxy-a.*"} |= `connection usage stats` | json partial_lag=`["g.partial_lag"]` | unwrap partial_lag [5m]) by (instance)
 ```
+
+<details>
+<summary>Virtual appliance 6.3 and earlier: Loki queries</summary>
+
+**Batch**
+
+*Job RTF (Real Time Factor)*
+
+Provides a measure of job processing time relative to the length of the audio file, useful for measuring/optimising throughput.
+
+```'{job="loki.source.kubernetes.pods", instance!="monitoring/loki-0:loki"} |= `COMPLETED_JOB` | unpack | __error__=``'```
+
+Returns a list of json log lines containing the field `rtf` where each line represents a single completed job.
+
+**Realtime**
+
+*Final Lag*
+
+Provides a measure of lag between audio sent and audio transcribed, useful for measuring/optimising throughput.
+
+```'{job="loki.source.kubernetes.pods", instance=~"default/sm-proxy-a.*"} |= `connection usage stats` | unpack'```
+
+Returns a list of json log lines containing the field `g.final_lag` where each line represents the final lag for a minutes usage of a given session.
+
+*Partial Lag*
+
+Provides a measure of lag between audio sent and partial transcriptions, useful for measuring/optimising throughput.
+
+```'{job="loki.source.kubernetes.pods", instance=~"default/sm-proxy-a.*"} |= `connection usage stats` | unpack'```
+
+Returns a list of json log lines containing the field `g.partial_lag` where each line represents the partial lag for a minutes usage of a given session.
+
+</details>

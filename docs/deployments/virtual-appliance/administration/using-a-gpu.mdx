@@ -49,6 +49,29 @@ The response will be a JSON object.
 }
 ```
 
+<details>
+<summary>Virtual appliance 6.3 and earlier: GPU mode response</summary>
+
+The response will be a JSON object.
+
+- `gpu_enabled` - `true/false` GPU inference enabled
+- `languages` - List of languages available for GPU inference
+- `primary_operating_point` - Primary Operating Point to assume when controlling the GPU load
+- `max_jobs` - Maximum number of jobs of the chosen `primary_operating_point` that will be allowed to run concurrently (before `adaptive` scaling is applied)
+
+```json
+{
+  "gpu_enabled": true,
+  "languages": [
+    "en"
+  ],
+  "primary_operating_point": "standard",
+  "max_jobs": 48
+}
+```
+
+</details>
+
 ### Realtime mode
 
 ```bash
@@ -97,11 +120,12 @@ To help protect the performance of the GPU, configuration options for the GPU ha
 
 :::warning
 `POST /v2/management/host/gpu/config` is deprecated. From virtual appliance 6.4.0, the batch worker's `worker_parallel` setting limits how many engines run at once, on GPU and CPU-only appliances. See [Scaling](/deployments/virtual-appliance/administration/scaling#batch-mode). Changing the GPU configuration restarts the batch worker.
-
-The rest of this section applies to appliance 6.3.x and earlier.
 :::
 
-#### Get the current configuration
+<details>
+<summary>Virtual appliance 6.3 and earlier: batch GPU configuration</summary>
+
+**Get the current configuration**
 
 ```bash
 curl -sSL -u admin:admin -X 'GET' \
@@ -121,7 +145,7 @@ Example Response
 - `max_jobs` - Maximum number of jobs of the chosen `primary_operating_point` that will be allowed to run concurrently (before `adaptive` scaling is applied).
 
 
- #### Update the configuration
+**Update the configuration**
 
 ```bash
 curl -sSL -u admin:admin -X 'POST' \
@@ -155,7 +179,7 @@ These values would typically be optimised for max throughput, i.e. how many hour
   - `max_jobs` - 28
 
 :::info **Note**
-When scaling mode is set to adaptive, depending on the file length, one job may be split up into 4 or more `simple` jobs (i.e., a job that uses a single thread)
+When scaling mode is set to adaptive, depending on the file length, one job may be split up into 4 or more `simple` jobs (i.e., a job that uses a single thread) (see [Scaling](/deployments/virtual-appliance/administration/scaling))
 the `max_jobs` above refers to these `simple` jobs before `adaptive` scaling is applied.
 :::
 
@@ -171,6 +195,7 @@ OR
 
 2x adaptive jobs with file lengths of > 15 min AND 4x simple jobs
 
+</details>
 
 ### Realtime mode
 
@@ -215,6 +240,25 @@ From virtual appliance 6.4.0, the appliance sets `max_streams` from its hardware
 
 When tuning this value, typically the Final Lag is used as a measure of performance: increase `max_streams` until the Final Lag becomes unacceptable; see [Monitoring](/deployments/virtual-appliance/administration/monitoring#useful-loki-queries) for more info.
 
+
+<details>
+<summary>Virtual appliance 6.3 and earlier: recommended realtime configuration</summary>
+
+For real-time, we recommend the following as a starting point. Based on your audio data and/or hardware, these values may need to be optimised. When optimising these values, typically the Final Lag would be used as a measure of performance and the `max_streams` would be increased until the Final Lag becomes unacceptable; see [Monitoring](/deployments/virtual-appliance/administration/monitoring#useful-loki-queries) for more info.
+
+***Standard Operating Point***
+
+- `max_streams` - 64
+
+***Enhanced Operating Point***
+
+- `max_streams` - 16
+
+:::info **Note**
+The above recommended configuration was based on a 8-Core 32GB machine with a T4 GPU running English transcriptions with a single operating point and transcription config. Based on your hardware/requirements, there may be more appropriate values that provide a higher throughput. 
+:::
+
+</details>
 
 ## Querying the GPU
 

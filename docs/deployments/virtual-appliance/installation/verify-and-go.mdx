@@ -76,6 +76,20 @@ Some features may appear with status `disabled` where they are not required by t
   }
 ```
 
+<details>
+<summary>Virtual appliance 6.3 and earlier: health error example</summary>
+
+```json
+  "realtime_inference": {
+    "status": "unhealthy",
+    "errors": [
+      "expected deployment: sm-transcriber-en to have 1 ready replicas have: 0"
+    ]
+  }
+```
+
+</details>
+
 The transcriber requires the appliance to be licensed before it can start, ensure the appliance is licensed, see [Licensing](/deployments/virtual-appliance/installation/licensing).
 
 #### Unhealthy storage
