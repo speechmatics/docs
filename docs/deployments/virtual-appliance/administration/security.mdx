@@ -43,7 +43,7 @@ curl --insecure -sSL -u admin:admin -X 'POST' \
   -d '{"password": "<new-password>"}'
 ```
 
-From virtual appliance 6.4.0, the password must be 1 to 72 bytes long.
+From virtual appliance 6.4.0, a new password must be 8 to 72 bytes long. This means you cannot set it back to `admin`: only a security reset restores the default password.
 
 The `--insecure` flag accepts the default self-signed certificate. A [security reset](/deployments/virtual-appliance/administration/ssl-configuration#how-do-i-reset-the-ssl-settings) (`DELETE /v2/security/reset`) restores the default password, so change it again afterwards.
 
