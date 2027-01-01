@@ -43,6 +43,8 @@ curl --insecure -sSL -u admin:admin -X 'POST' \
   -d '{"password": "<new-password>"}'
 ```
 
+From virtual appliance 6.4.0, the password must be 1 to 72 bytes long.
+
 The `--insecure` flag accepts the default self-signed certificate. A [security reset](/deployments/virtual-appliance/administration/ssl-configuration#how-do-i-reset-the-ssl-settings) (`DELETE /v2/security/reset`) restores the default password, so change it again afterwards.
 
 or perform these operations from the Management Web UI running on `http(s)://${APPLIANCE_HOST}/`.
@@ -57,6 +59,8 @@ curl -sSL -u admin:admin -X 'POST' \
   -H 'Content-Type: application/json' \
   -d '{"user_token": "$AUTH_TOKEN"}'
 ```
+
+From virtual appliance 6.4.0, the token must be 32 to 256 characters long, without spaces.
 
 To remove the token, run a DELETE command
 

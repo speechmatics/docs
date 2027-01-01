@@ -40,7 +40,9 @@ Change languages at a quiet time:
 
 - In `batch` mode, the batch worker restarts. Jobs that are running on it are aborted, and are then retried [from the beginning](/deployments/virtual-appliance/administration/services#batch-jobs-aborted-by-a-restart). On smaller machines, new jobs wait while the batch worker loads (see [Model prewarm and batch worker rollout](/deployments/virtual-appliance/administration/scaling#model-prewarm-and-batch-worker-rollout)).
 - In `realtime` mode, a language change may end open realtime sessions, for example when the realtime transcriber restarts to load newly downloaded models.
-- On an appliance with a GPU, the GPU inference server restarts when new GPU models are added.
+- On an appliance with a GPU, the GPU inference server restarts when the GPU models it loads change:
+  - Adding a language stops realtime transcription for about 5 to 8 minutes, until the server has loaded the models and the realtime transcriber has restarted.
+  - Removing or reverting languages stops GPU realtime and batch transcription for about 5 to 8 minutes.
 
 ## Add languages from the command line
 
@@ -213,11 +215,7 @@ curl -sSL -u admin:admin -X 'POST' \
   -d '{"languages": ["fr"]}'
 ```
 
-Removing a language hides it: the appliance stops offering it. **This does not free disk space.** The models stay on disk, because models are shared between languages and deleting them could break other languages. Adding the language again needs no credentials and no download. To get the disk space back, deploy a new appliance with the languages you need.
-
-:::note Known issue
-On a GPU appliance, removing or reverting languages does not free GPU memory. The GPU inference server still loads the models of removed languages, also after a reboot. To free the memory, deploy a new appliance and add only the languages you need.
-:::
+Removing a language stops the appliance offering it. On a GPU appliance, it also frees the GPU memory that the language used. **This does not free disk space.** The models stay on disk, because models are shared between languages and deleting them could break other languages. Adding the language again needs no credentials and no download. To get the disk space back, deploy a new appliance with the languages you need.
 
 ## Reverting language changes
 
