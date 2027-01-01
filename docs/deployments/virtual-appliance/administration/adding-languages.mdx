@@ -215,6 +215,10 @@ curl -sSL -u admin:admin -X 'POST' \
 
 Removing a language hides it: the appliance stops offering it. **This does not free disk space.** The models stay on disk, because models are shared between languages and deleting them could break other languages. Adding the language again needs no credentials and no download. To get the disk space back, deploy a new appliance with the languages you need.
 
+:::note Known issue
+On a GPU appliance, removing or reverting languages does not free GPU memory. The GPU inference server still loads the models of removed languages, also after a reboot. To free the memory, deploy a new appliance and add only the languages you need.
+:::
+
 ## Reverting language changes
 
 The following command offers the set of languages the appliance had before the first language change again (English, on an appliance as shipped):
