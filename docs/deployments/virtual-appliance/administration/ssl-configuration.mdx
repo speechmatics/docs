@@ -10,6 +10,10 @@ so you can use HTTPS to access the Appliance via the Management, Monitoring and 
 However, we recommend replacing this default SSL certificate with your own certificate,
 signed by your Organisation or a trusted third-party Certificate Authority (CA).
 
+:::warning Virtual appliance 6.3 and earlier
+All virtual appliances up to 6.3 share the same default TLS certificate and private key, so the default certificate does not protect your traffic. Upload your own certificate on these appliances. From 6.4.0, each appliance generates its own. Do not reuse the old default certificate or key on a 6.4.0 appliance, and stop trusting that certificate in your clients.
+:::
+
 <details>
 <summary>Virtual appliance 6.3 and earlier: default certificate</summary>
 

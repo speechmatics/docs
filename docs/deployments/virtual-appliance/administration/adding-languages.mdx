@@ -40,7 +40,7 @@ Change languages at a quiet time:
 
 - In `batch` mode, the batch worker restarts. Jobs that are running on it are aborted, and are then retried [from the beginning](/deployments/virtual-appliance/administration/services#batch-jobs-aborted-by-a-restart). On smaller machines, new jobs wait while the batch worker loads (see [Model prewarm and batch worker rollout](/deployments/virtual-appliance/administration/scaling#model-prewarm-and-batch-worker-rollout)).
 - In `realtime` mode, a language change may end open realtime sessions, for example when the realtime transcriber restarts to load newly downloaded models.
-- On an appliance with a GPU, the GPU inference server restarts when new GPU models are added.
+- On an appliance with a GPU, the GPU inference server restarts when new GPU models are added. In `realtime` mode, new sessions also fail until it has reloaded. In our tests on an NVIDIA T4, this took 5 to 8 minutes.
 
 ## Add languages from the command line
 
