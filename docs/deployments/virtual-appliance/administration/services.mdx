@@ -310,3 +310,7 @@ Individual jobs can also be deleted via the jobs API e.g.
 curl -sSL -u admin:admin -X 'DELETE' \
   "https://${APPLIANCE_HOST}/v2/jobs/${job_id}"
 ```
+
+:::note Known limitation
+If you force the deletion of a running batch job (`?force=true`), the job is removed but its transcription is not stopped. It carries on until it finishes, and new jobs may wait for capacity until then.
+:::
