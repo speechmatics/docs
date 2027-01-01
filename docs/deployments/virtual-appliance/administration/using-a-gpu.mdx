@@ -269,8 +269,28 @@ curl -L -u admin:admin -X 'GET' \
   "http://${APPLIANCE_HOST}/v2/management/nodeinfo"
 ```
 
-This command will return the labels on the Kubernetes node. If a GPU has been successfully detected, there will be labels relating to the GPU, prefixed with `nvidia.com`.
+This command will return the labels on the Kubernetes node. If a GPU has been successfully detected, there will be labels relating to the GPU, prefixed with `nvidia.com`. This example is from an appliance with an NVIDIA T4. The two `dcgm_compute_capability` labels give the CUDA compute capability, here 7.5. An NVIDIA L4 reports 8.9.
 
+```json
+{
+  "beta.kubernetes.io/arch": "amd64",
+  "beta.kubernetes.io/os": "linux",
+  "kubernetes.io/arch": "amd64",
+  "kubernetes.io/hostname": "sm-appliance",
+  "kubernetes.io/os": "linux",
+  "node-role.kubernetes.io/control-plane": "true",
+  "nvidia.com/dcgm_compute_capability_major": "7",
+  "nvidia.com/dcgm_compute_capability_minor": "5",
+  "nvidia.com/gpu.present": "true",
+  "speechmatics/langid": "licensed",
+  "speechmatics/sm-gpu": "licensed"
+}
+```
+
+Virtual appliance 6.4.0 includes NVIDIA driver 580.196.11 (CUDA 13.0). Run `nvidia-smi` on the appliance to see the GPU model and its memory.
+
+<details>
+<summary>Virtual appliance 6.3 and earlier: node labels</summary>
 
 ```json
 {
@@ -360,3 +380,5 @@ This command will return the labels on the Kubernetes node. If a GPU has been su
   "nvidia.com/mig.strategy": "single"
 }
 ```
+
+</details>
